@@ -9,11 +9,10 @@ import {
   Menu,
   Row,
   Skeleton,
-  Spin,
   Typography,
   theme
 } from 'antd';
-import { PageResult } from '@langlink-tech/antd-kit/feedback';
+import { ContentLoading, PageResult } from '@langlink-tech/antd-kit/feedback';
 import { useDestructiveConfirm } from '@langlink-tech/antd-kit/overlay';
 import {
   createDraftEntry,
@@ -764,7 +763,7 @@ export default function App() {
 
     return (
       <div className="app-initial-loading" role="status" aria-live="polite">
-        <Spin size="large" />
+        <ContentLoading loading />
         <Text type="secondary">{t('app.loading')}</Text>
       </div>
     );

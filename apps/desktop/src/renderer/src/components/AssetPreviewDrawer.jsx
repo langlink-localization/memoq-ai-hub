@@ -1,7 +1,7 @@
 import TermRuleSummary from './TermRuleSummary.jsx';
 import { EmptyState } from '@langlink-tech/antd-kit/feedback';
 import { DataTable } from '@langlink-tech/antd-kit/table';
-import { Alert, Button, Card, Checkbox, Collapse, Descriptions, Drawer, Empty, Form, Select, Space, Typography } from 'antd';
+import { Alert, Button, Card, Checkbox, Collapse, Descriptions, Drawer, Form, Select, Space, Typography } from 'antd';
 import { buildAssetPreviewRows, formatAssetPreviewMapping } from '../pages/assets/assetPresentation.mjs';
 import { buildAssetLanguageOptions, getAssetColumnDetails, getLanguageColumnIssues, isValidLanguageColumnDraft } from '../pages/assets/assetLanguages.mjs';
 import { useI18n } from '../i18n';
@@ -121,7 +121,7 @@ export default function AssetPreviewDrawer({ controller }) {
             </Space>
           </Card>
         ) : ready && data?.text ? <pre className="history-json">{data.text}</pre>
-          : ready ? <EmptyState image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('context.assetPreviewEmpty')} /> : null}
+          : ready ? <EmptyState description={t('context.assetPreviewEmpty')} /> : null}
         {ready && data ? (
           <Collapse items={[{ key: 'details', label: t('context.assetTechnicalDetails'), children: (
             <Descriptions bordered column={1} size="small">

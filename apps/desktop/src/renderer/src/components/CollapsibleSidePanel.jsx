@@ -2,7 +2,6 @@ import { SidebarCollapseIcon, SidebarExpandIcon } from '@langlink-tech/antd-kit/
 import {
   Button,
   Card,
-  Empty,
   Space,
   Tag,
   Tooltip,
@@ -68,7 +67,7 @@ export function CollapsibleItemList({
   listClassName = ''
 }) {
   if (!entries.length) {
-    return <EmptyState image={Empty.PRESENTED_IMAGE_SIMPLE} description={emptyText} />;
+    return <EmptyState description={emptyText} />;
   }
 
   return (

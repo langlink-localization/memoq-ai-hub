@@ -7,12 +7,10 @@ import {
   Collapse,
   Descriptions,
   Dropdown,
-  Empty,
   Form,
   Input,
   Flex,
   Listy,
-  Modal,
   Radio,
   Row,
   Select,
@@ -23,6 +21,7 @@ import {
   Typography
 } from 'antd';
 import { EmptyState } from '@langlink-tech/antd-kit/feedback';
+import { PreviewDialog } from '@langlink-tech/antd-kit/overlay';
 import { DataTable } from '@langlink-tech/antd-kit/table';
 import { useState } from 'react';
 import {
@@ -177,7 +176,6 @@ function ProviderCatalog({
             </div>
             {!filteredProviders.length && (
               <EmptyState
-                image={Empty.PRESENTED_IMAGE_SIMPLE}
                 description={providerSearch ? t('providers.noSearchResults') : t('providers.noProviders')}
               />
             )}
@@ -383,11 +381,10 @@ function ProviderModelLibraryModal({
   const { t } = useI18n();
 
   return (
-    <Modal
+    <PreviewDialog
       title={t('providers.modelLibraryTitle', { provider: currentProvider.name })}
       open={providerModelManagerOpen}
       onCancel={onCloseProviderModelManager}
-      footer={null}
       width={MODEL_LIBRARY_MODAL_WIDTH}
     >
       <Space orientation="vertical" size={16} className="app-block-space">
@@ -434,10 +431,10 @@ function ProviderModelLibraryModal({
                 </Flex>
               );
             }}
-          /> : <EmptyState image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('providers.noModelsDiscovered')} />}
+          /> : <EmptyState description={t('providers.noModelsDiscovered')} />}
         </div>
       </Space>
-    </Modal>
+    </PreviewDialog>
   );
 }
 

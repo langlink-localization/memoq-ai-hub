@@ -5,14 +5,12 @@ import {
   Collapse,
   Descriptions,
   Drawer,
-  Empty,
   Listy,
   Space,
-  Spin,
   Tag,
   Typography
 } from 'antd';
-import { EmptyState } from '@langlink-tech/antd-kit/feedback';
+import { ContentLoading, EmptyState } from '@langlink-tech/antd-kit/feedback';
 import { DataTable } from '@langlink-tech/antd-kit/table';
 import HoverText from '../../components/HoverText.jsx';
 import { LISTY_SMALL_ITEM_STYLE, TABLE_COLUMN_WIDTHS, TABLE_SCROLL_X } from '../../tableLayout.mjs';
@@ -62,7 +60,7 @@ export default function HistoryDetailDrawer({
     >
       {detailLoading ? (
         <div className="app-loading-region">
-          <Spin />
+          <ContentLoading loading />
         </div>
       ) : detailError ? (
         <Alert type="error" showIcon title={detailError} />
@@ -274,7 +272,7 @@ export default function HistoryDetailDrawer({
           />
         </Space>
       ) : (
-        <EmptyState image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('history.noSelection')} />
+        <EmptyState description={t('history.noSelection')} />
       )}
     </Drawer>
   );
