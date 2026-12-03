@@ -33,8 +33,8 @@ overrides:
   proxy-addr: ^2.0.8
   source-map-js: ^1.2.2
   # GHSA-g3hv-75wg-m249 and GHSA glob <=14.0.1. Leaves minimatch 3/5 alone.
-  'minimatch@>=7.0.0 <11.0.1': 11.0.1
-  'glob@>=9.0.0 <=14.0.1': 14.0.2
+  'minimatch@>=7.0.0 <11.0.8': 11.0.8
+  'glob@>=9.0.0 <14.0.6': 14.0.6
   # GHSA fast-xml-parser <=5.11.2. First patched 5.12.0.
   'fast-xml-parser@<=5.11.2': 5.12.0
 
