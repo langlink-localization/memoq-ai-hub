@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, App, Checkbox, Form, Input, Modal, Select, Space, Typography } from 'antd';
+import { Alert, App, Checkbox, Form, Input, Select, Space, Typography } from 'antd';
+import { FormDialog } from '@langlink-tech/antd-kit/form';
 import { useI18n } from '../../i18n';
 import { requestEditorDeparture } from '../../editorNavigation.mjs';
 import { describeBindingChanges, snapshotAssetBindings } from './assetManagement.mjs';
@@ -29,7 +30,7 @@ export default function AssetDetailsModal({ asset, profiles, assets, bindingsBlo
     } finally { savingRef.current = false; setSaving(false); }
   }
   return (
-    <Modal open title={t('context.assetManage')} onCancel={close} onOk={() => void save()}
+    <FormDialog open width={520} title={t('context.assetManage')} onCancel={close} onOk={save}
       okText={t('common.save')} cancelText={t('common.cancel')} confirmLoading={saving}
       okButtonProps={{ disabled: !dirty || !name.trim() || (bindingsBlocked && changes.length > 0) }}
       closable={!saving} mask={{ closable: !saving }} keyboard={!saving}>
@@ -59,6 +60,6 @@ export default function AssetDetailsModal({ asset, profiles, assets, bindingsBlo
             assets: change.assetIds.map((id) => assets.find((item) => item.id === id)?.name || id).join(', ')
           })}</li>)}</ul>} /> : null}
       </Space>
-    </Modal>
+    </FormDialog>
   );
 }

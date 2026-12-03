@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Alert, Button, Col, Collapse, Form, Popconfirm, Row, Select, Space, Typography } from 'antd';
+import { Alert, Button, Col, Collapse, Form, Row, Select, Space, Typography } from 'antd';
+import { ConfirmAction } from '@langlink-tech/antd-kit/overlay';
 import TranslationEvidence from '../../components/TranslationEvidence.jsx';
 import { useRequestLifecycle } from '../../hooks/useRequestLifecycle.mjs';
 import { runLatestRequest } from '../../requestLifecycle.mjs';
@@ -35,9 +36,9 @@ function SegmentResult({ record, segment, profiles = [], t }) {
     {segment.rejectedTranslation ? <Alert type="warning" title={t('evidence.rejected')} description={<Typography.Paragraph copyable className="translation-result-text">{segment.rejectedTranslation}</Typography.Paragraph>} /> : null}
     <TranslationEvidence evidence={segment.evidence} t={t} />
     <Form layout="vertical" component="div"><Form.Item label={t('evidence.currentProfile')}><Select aria-label={t('evidence.currentProfile')} value={profileId || undefined} disabled={pending} options={profiles.map((profile) => ({ value: profile.id, label: profile.name }))} onChange={(value) => { setProfileId(value); setComparison(null); setError(''); }} /></Form.Item></Form>
-    <Popconfirm title={t('evidence.retranslate')} description={t('evidence.retranslateHint')} onConfirm={retranslate} disabled={pending || !profileId}>
+    <ConfirmAction title={t('evidence.retranslate')} description={t('evidence.retranslateHint')} onConfirm={retranslate} disabled={pending || !profileId}>
       <Button loading={pending} disabled={!profileId}>{t('evidence.retranslate')}</Button>
-    </Popconfirm>
+    </ConfirmAction>
     {error ? <Alert type="error" showIcon title={error} /> : null}
     {comparison ? <Space orientation="vertical" className="app-block-space">
       <Alert type={comparison.statusCode === 200 ? 'success' : 'warning'} showIcon title={t('evidence.comparison')} description={comparison.error?.message || t('evidence.comparisonHint')} />

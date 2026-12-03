@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Col, Collapse, DatePicker, Empty, Form, Input, Row, Select, Space, Statistic, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Col, Collapse, DatePicker, Form, Input, Row, Select, Space, Statistic, Tag, Typography } from 'antd';
 import { EmptyState } from '@langlink-tech/antd-kit/feedback';
 import { DataTable } from '@langlink-tech/antd-kit/table';
 import dayjs from 'dayjs';
@@ -137,7 +137,7 @@ export default function HistoryPage({
                         </Row>
                       </Space>
                     ) : (
-                      <EmptyState image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('history.insights.empty')} />
+                      <EmptyState description={t('history.insights.empty')} />
                     )}
                   </div>
                   <Form layout="vertical" component={false}>
