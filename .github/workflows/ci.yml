@@ -41,6 +41,17 @@ jobs:
       - name: Install workspace dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Verify node-gyp can install headers into an empty cache
+        shell: pwsh
+        run: |
+          $cache = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
+          $version = node -p "process.versions.node"
+          node node_modules/node-gyp/bin/node-gyp.js install "--target=$version" "--devdir=$cache"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path (Join-Path $cache "$version/include/node/node.h"))) {
+            throw "node-gyp did not extract node.h"
+          }
+
       - name: Run static analysis
         run: pnpm run lint
 
