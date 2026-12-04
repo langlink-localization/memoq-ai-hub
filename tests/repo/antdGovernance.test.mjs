@@ -52,3 +52,32 @@ test('CSS governance lint enforces antd-kit and Stage 1 rules', () => {
   `;
   assert.deepEqual(lintCssText(goodCss, 'good.css'), []);
 });
+
+test('eslint-suppressions.json stays empty and renderer avoids direct @ant-design/icons imports', () => {
+  const suppressions = JSON.parse(fs.readFileSync('eslint-suppressions.json', 'utf8'));
+  assert.deepEqual(suppressions, {}, 'eslint-suppressions.json must stay empty');
+
+  const rendererRoot = 'apps/desktop/src/renderer/src';
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const fullPath = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) {
+        walk(fullPath);
+        continue;
+      }
+      if (/\.(?:js|mjs|jsx)$/.test(entry.name)) {
+        const content = fs.readFileSync(fullPath, 'utf8');
+        assert.doesNotMatch(
+          content,
+          /@ant-design\/icons/,
+          `renderer must import icons via @langlink-tech/antd-kit/icons: ${fullPath}`
+        );
+      }
+    }
+  };
+  walk(rendererRoot);
+
+  const appSource = fs.readFileSync(`${rendererRoot}/App.jsx`, 'utf8');
+  assert.match(appSource, /function PageHeaderBlock\(/);
+  assert.match(appSource, /<PageHeaderBlock[\s\S]*title=/);
+});

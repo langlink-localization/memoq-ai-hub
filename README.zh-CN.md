@@ -48,7 +48,7 @@
 
 **v1.0.47** 把 desktop runtime 组合根里的产品行为拆到独立 owner，并把 runtime、数据库、集成、预览 helper 和更新服务纳入 strict 类型检查。memoQ 插件合约和数据库 schema 不变。详见[版本说明](docs/release-notes/v1.0.47.md)。
 
-**v1.0.45**完善了并发配置保存和凭据恢复，修复了概览轮询中的进度状态，并优化了编辑保存保护、资产预览恢复、键盘操作和减少动态效果。详见[版本说明](docs/release-notes/v1.0.45.md)和[架构与 UI/UX 审查记录](docs/audits/2026-09-12-architecture-uiux.md)。
+**v1.0.45**完善了并发配置保存和凭据恢复，修复了概览轮询中的进度状态，并优化了编辑保存保护、资产预览恢复、键盘操作和减少动态效果。详见[版本说明](docs/release-notes/v1.0.45.md)。
 
 `v1.0.40` 汇总了 `v1.0.20` 以来的产品、性能、安全、可靠性和打包改进：
 
@@ -109,7 +109,7 @@
 
 从 memoQ 查找记录时，复制翻译结果信息中的 **Hub record** 编号，粘贴到插件 **Options** 窗口，再点击 **View translation record in Hub**。入口位于插件选项窗口，不是 memoQ 编辑器中的自定义工具栏按钮。
 
-详细操作见[使用说明](docs/reference/translation-evidence.md)，已验证范围见[验收记录](docs/specs/translation-evidence/verification.md)。v1.0.53 已通过 Windows 构建、发布包检查及本地界面验收；已获得许可的 memoQ 实际运行、Windows 安装版和便携版的记录跳转仍需实机验收。
+详细操作见[使用说明](docs/reference/translation-evidence.md)。v1.0.53 已通过 Windows 构建、发布包检查及本地界面验收；已获得许可的 memoQ 实际运行、Windows 安装版和便携版的记录跳转仍需实机验收。
 
 ## 升级注意事项
 
@@ -178,9 +178,10 @@ pnpm run package:windows
 ## 相关文档
 
 - 术语与翻译证据：[docs/reference/translation-evidence.md](docs/reference/translation-evidence.md)
+- 术语表语言与 memoQ 规则：[docs/reference/glossary-languages.md](docs/reference/glossary-languages.md)
+- 更新网络与恢复：[docs/reference/update-network.md](docs/reference/update-network.md)
 - 用户指南：[docs/user-guide.zh-CN.md](docs/user-guide.zh-CN.md)
 - 英文用户指南：[docs/user-guide.md](docs/user-guide.md)
-- 仓库结构说明：[docs/repository-structure.md](docs/repository-structure.md)
 
 ## 许可证
 

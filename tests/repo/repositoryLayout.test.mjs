@@ -1,9 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
 const repoRoot = path.resolve(import.meta.dirname, '..', '..');
+
+function trackedFiles() {
+  return execFileSync('git', ['ls-files', '-z'], { cwd: repoRoot, encoding: 'utf8' })
+    .split('\0')
+    .filter(Boolean)
+    .map((entry) => entry.replaceAll('\\', '/'))
+    .filter((entry) => fs.existsSync(path.join(repoRoot, entry)));
+}
 
 function normalizeLineEndings(content) {
   return content.replace(/\r\n?/g, '\n');
@@ -328,5 +337,137 @@ test('release note bodies omit top-level titles because the release page already
 
     assert.doesNotMatch(content, /^#\s+/m, `did not expect top-level markdown titles in ${fileName}`);
     assert.match(content, /^##\s+/m, `expected section headings in ${fileName}`);
+  }
+});
+
+test('repository root keeps only allowlisted manifests and directories', () => {
+  const allowedRootFiles = new Set([
+    '.fullstack.json',
+    '.gitignore',
+    '.npmrc',
+    'AGENTS.md',
+    'LICENSE',
+    'LICENSE_SCOPE.md',
+    'NOTICE',
+    'README.md',
+    'README.zh-CN.md',
+    'THIRD_PARTY_NOTICES.md',
+    'eslint-suppressions.json',
+    'eslint.config.mjs',
+    'package.json',
+    'pnpm-lock.yaml',
+    'pnpm-workspace.yaml',
+  ]);
+  const allowedRootDirs = new Set([
+    '.github',
+    'apps',
+    'assets',
+    'docs',
+    'native',
+    'packages',
+    'patches',
+    'tests',
+    'tooling',
+  ]);
+
+  const files = trackedFiles();
+  for (const file of files) {
+    const [top, second] = file.split('/');
+    if (!second) {
+      assert.ok(allowedRootFiles.has(top), `unexpected root file: ${file}`);
+    } else {
+      assert.ok(allowedRootDirs.has(top), `unexpected top-level directory: ${top} (${file})`);
+    }
+  }
+});
+
+test('retired agent-doc archive and superseded plan directories stay removed', () => {
+  const retiredPaths = [
+    'docs/audits',
+    'docs/initiatives',
+    'docs/specs',
+    'docs/repository-structure.md',
+    'docs/ui-governance.md',
+    'docs/ui-ux-governance-plan.md',
+    'specs',
+  ];
+
+  for (const relativePath of retiredPaths) {
+    assert.equal(
+      fs.existsSync(path.join(repoRoot, relativePath)),
+      false,
+      `did not expect retired doc path ${relativePath} to exist`
+    );
+  }
+});
+
+test('tracked files exclude credentials, local databases, logs, and packaged binaries', () => {
+  const forbidden = trackedFiles().filter((file) => (
+    /(?:^|\/)\.env(?:\.|$)/i.test(file)
+    || /\.(?:db|sqlite|sqlite3|log|dll|exe|7z|zip)$/i.test(file)
+    || /(?:^|\/)(?:secrets|credentials)\.(?:json|ya?ml)$/i.test(file)
+  ));
+
+  assert.deepEqual(forbidden, []);
+});
+
+test('desktop tsconfig enforces strict checkJs across shared contracts and runtime boundaries', () => {
+  const tsconfig = JSON.parse(readFile('apps/desktop/tsconfig.json'));
+
+  assert.equal(tsconfig.compilerOptions?.allowJs, true);
+  assert.equal(tsconfig.compilerOptions?.checkJs, true);
+  assert.equal(tsconfig.compilerOptions?.strict, true);
+  assert.equal(tsconfig.compilerOptions?.noEmit, true);
+  for (const requiredInclude of [
+    'src/shared/**/*.js',
+    'src/types/**/*.d.ts',
+    'src/rendererIpcSurface.js',
+    'src/gatewayRequestValidation.js',
+    'src/runtime/runtime.js',
+  ]) {
+    assert.ok(
+      tsconfig.include?.includes(requiredInclude),
+      `expected apps/desktop/tsconfig.json include to contain ${requiredInclude}`
+    );
+  }
+});
+
+test('docs/reference contains links-only markdown documentation without vendored files', () => {
+  const referenceDir = path.join(repoRoot, 'docs', 'reference');
+  for (const entry of fs.readdirSync(referenceDir, { withFileTypes: true })) {
+    assert.equal(entry.isFile(), true, `unexpected subdirectory in docs/reference: ${entry.name}`);
+    assert.match(entry.name, /\.md$/i, `expected markdown file in docs/reference, got ${entry.name}`);
+  }
+});
+
+test('documentation markdown files keep valid relative links and canonical headings', () => {
+  const mdFiles = trackedFiles().filter((file) => file.endsWith('.md'));
+  const linkPattern = /!?\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
+
+  for (const mdFile of mdFiles) {
+    const content = readFile(mdFile);
+    const dir = path.dirname(path.join(repoRoot, mdFile));
+
+    if (!mdFile.startsWith('docs/release-notes/') && !['LICENSE_SCOPE.md', 'THIRD_PARTY_NOTICES.md'].includes(mdFile)) {
+      assert.match(content, /^#\s+\S/m, `expected top-level heading in ${mdFile}`);
+    }
+
+    const withoutCodeBlocks = content.replace(/```[\s\S]*?```/g, '');
+    for (const match of withoutCodeBlocks.matchAll(linkPattern)) {
+      const target = match[1];
+      if (/^(?:https?:|mailto:|#)/i.test(target)) {
+        continue;
+      }
+      const [filePart] = target.split('#');
+      if (!filePart) {
+        continue;
+      }
+      const resolved = path.resolve(dir, filePart);
+      assert.equal(
+        fs.existsSync(resolved),
+        true,
+        `broken markdown link in ${mdFile}: ${target}`
+      );
+    }
   }
 });

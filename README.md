@@ -52,9 +52,9 @@ The repository contains runtime code for more advanced capabilities, but not eve
 
 **v1.0.47** keeps the desktop runtime boundary explicit: product behavior that used to live in the composition root now has its own owner, and strict type checking covers the runtime, database, integration, preview helper, and update service. Behavior, the memoQ plugin contract, and the database schema are unchanged. See [release notes](docs/release-notes/v1.0.47.md).
 
-**v1.0.46** delivers one-click in-app updates for both packaging modes: installed builds download the manifest-verified Squirrel installer, and portable builds download, verify, stage, and swap their own folder during a restart orchestrated by a detached apply helper. See [release notes](docs/release-notes/v1.0.46.md) and the [update integrity contract](specs/portable-self-update-v1.0.46/spec.md).
+**v1.0.46** delivers one-click in-app updates for both packaging modes: installed builds download the manifest-verified Squirrel installer, and portable builds download, verify, stage, and swap their own folder during a restart orchestrated by a detached apply helper. See [release notes](docs/release-notes/v1.0.46.md).
 
-**v1.0.45** hardens concurrent configuration updates and credential recovery, keeps dashboard progress accurate during polling, and improves editor save protection, preview recovery, keyboard access, and reduced motion. See [release notes](docs/release-notes/v1.0.45.md) and the [architecture and UX review](docs/audits/2026-09-12-architecture-uiux.md).
+**v1.0.45** hardens concurrent configuration updates and credential recovery, keeps dashboard progress accurate during polling, and improves editor save protection, preview recovery, keyboard access, and reduced motion. See [release notes](docs/release-notes/v1.0.45.md).
 
 `v1.0.40` includes the product, performance, security, architecture, and reliability improvements delivered from `v1.0.20` through `v1.0.40`:
 
@@ -73,12 +73,15 @@ The repository contains runtime code for more advanced capabilities, but not eve
 - The renderer app shell was decomposed into focused page-domain hooks and components, the renderer IPC surface is generated from a single table shared by preload and main, and the runtime gained explicit history-presentation and state-view services.
 - Strict type checking (JSDoc annotations checked by `tsc --noEmit`) now gates the shared contract layer, the QA and bilingual modules, the entire asset parser layer, the provider config/governance/response/transport/prompt-builder/registry modules, and the renderer IPC surface through `pnpm run typecheck` and a CI step.
 
-## Runtime Layout
+## Repository Structure
 
 - `native/plugin/`: memoQ MT plugin implementation and packaging assets.
 - `apps/desktop/`: Electron desktop app, local worker, renderer UI, and local gateway.
 - `native/preview-helper/`: preview helper used for richer document context.
 - `packages/contracts/`: shared desktop/plugin contract metadata.
+- `tooling/scripts/` and `tooling/build/`: release, lint, and packaging automation.
+- `tests/repo/`: repository-level topology and contract tests.
+- `docs/`: user guides, external reference links, and release notes.
 
 ## Request Flow
 
@@ -115,7 +118,7 @@ Terminology handling defaults to returning translations with warnings. Strict re
 
 To locate a record from memoQ, copy the **Hub record** ID from translation result information, paste it into the plugin **Options** window, and choose **View translation record in Hub**. This uses the supported plugin Options entry; it is not a custom memoQ editor toolbar button.
 
-See the [usage guide](docs/reference/translation-evidence.md) for details and the [verification record](docs/specs/translation-evidence/verification.md) for tested scope. Windows builds, packaged-bundle checks and local renderer acceptance passed for v1.0.53; licensed memoQ execution and installed/portable Windows record navigation still need live-environment acceptance.
+See the [usage guide](docs/reference/translation-evidence.md) for details. Windows builds, packaged-bundle checks and local renderer acceptance passed for v1.0.53; licensed memoQ execution and installed/portable Windows record navigation still need live-environment acceptance.
 
 ## Upgrade Notes
 
@@ -184,12 +187,13 @@ Typical outputs include:
 
 ## Documentation
 
-Repository Structure guidance lives under `docs/`; keep desktop code under `apps/desktop/` and shared scripts under `tooling/scripts/`.
+Repository documentation lives under `docs/`; keep desktop code under `apps/desktop/` and shared scripts under `tooling/scripts/`.
 
 - Terminology and translation evidence: [docs/reference/translation-evidence.md](docs/reference/translation-evidence.md)
+- Glossary languages and memoQ term rules: [docs/reference/glossary-languages.md](docs/reference/glossary-languages.md)
+- Update networking and recovery: [docs/reference/update-network.md](docs/reference/update-network.md)
 - User guide: [docs/user-guide.md](docs/user-guide.md)
 - Chinese user guide: [docs/user-guide.zh-CN.md](docs/user-guide.zh-CN.md)
-- Repository structure: [docs/repository-structure.md](docs/repository-structure.md)
 
 ## License
 
