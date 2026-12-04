@@ -30,48 +30,7 @@ The repository contains runtime code for more advanced capabilities, but not eve
 
 ## Current Release Highlights
 
-**v1.0.60** completes Wave 3 design-system governance by eliminating ESLint suppressions, adding the CSS design-system lint gate, upgrading the vendored `@langlink-tech/antd-kit` package to `2.4.0`, and patching desktop dependencies. See [release notes](docs/release-notes/v1.0.60.md).
-
-**v1.0.57** applies deterministic memoQ term rules to source matching and target checks: case sensitivity, permissive capitalization, exact matching, bounded HalfPrefix and language-specific NonTerm. Asset previews and result evidence show imported rules and unsupported cases; **Test assets** accepts an optional target for local validation without AI. See [release notes](docs/release-notes/v1.0.57.md) and [rule compatibility](docs/reference/glossary-languages.md#memoq-term-rules).
-
-**v1.0.55** separates glossary languages from translation direction. New imports automatically match ordinary terms in either direction, while rule-bearing rows use an explicit direction. Concept previews and translation evidence show how the asset is used; existing assets retain their previous behavior. See [release notes](docs/release-notes/v1.0.55.md) and [glossary language guide](docs/reference/glossary-languages.md).
-
-**v1.0.54** makes update checks and downloads follow the system proxy, including PAC rules. Downloads show progress and speed, support cancellation and retry, and keep a browser download option available in every state. See [release notes](docs/release-notes/v1.0.54.md) and [update networking and recovery](docs/reference/update-network.md).
-
-**v1.0.53** improves CJK terminology matching, adds optional strict terminology checks, and shows per-segment asset evidence with local asset tests and fresh translation comparisons. The plugin Options window can open the exact Hub record using the ID from translation result information. See [release notes](docs/release-notes/v1.0.53.md) and [usage guide](docs/reference/translation-evidence.md).
-
-**v1.0.52** resolves six dependency security alerts and updates the Windows build to Electron Forge 8. No settings migration is required. See [release notes](docs/release-notes/v1.0.52.md).
-
-**v1.0.51** adds reusable multilingual terminology tables, language-name column selection, headerless imports, and direct asset binding and renaming. See [release notes](docs/release-notes/v1.0.51.md).
-
-**v1.0.50** moves the desktop UI to Ant Design 6 and React 19 on the shared LangLink antd kit, with a WCAG contrast floor for secondary text and support for high-contrast, reduced-transparency, and forced-colors settings. The plugin contract and database schema are unchanged. See [release notes](docs/release-notes/v1.0.50.md).
-
-**v1.0.49** types the update manifest, downloadable asset, persisted update state, and the sql.js database handle. Update and storage behavior stay the same aside from a fail-closed portable prepare when the manifest asset is missing. See [release notes](docs/release-notes/v1.0.49.md).
-
-**v1.0.48** types the preview-helper part and segment boundary and the memoQ integration install options with the shared runtime domain types. Matching behavior, the plugin contract, and the database schema are unchanged. See [release notes](docs/release-notes/v1.0.48.md).
-
-**v1.0.47** keeps the desktop runtime boundary explicit: product behavior that used to live in the composition root now has its own owner, and strict type checking covers the runtime, database, integration, preview helper, and update service. Behavior, the memoQ plugin contract, and the database schema are unchanged. See [release notes](docs/release-notes/v1.0.47.md).
-
-**v1.0.46** delivers one-click in-app updates for both packaging modes: installed builds download the manifest-verified Squirrel installer, and portable builds download, verify, stage, and swap their own folder during a restart orchestrated by a detached apply helper. See [release notes](docs/release-notes/v1.0.46.md).
-
-**v1.0.45** hardens concurrent configuration updates and credential recovery, keeps dashboard progress accurate during polling, and improves editor save protection, preview recovery, keyboard access, and reduced motion. See [release notes](docs/release-notes/v1.0.45.md).
-
-`v1.0.40` includes the product, performance, security, architecture, and reliability improvements delivered from `v1.0.20` through `v1.0.40`:
-
-- Project Rules now exposes the existing metadata-routing engine as a complete operator workflow: create, edit, copy, enable, disable, delete, inspect hit counts, and test rules against memoQ project metadata.
-- Profiles can bind uploaded TMX or table-based Custom TM assets and choose which `AI Hub TM score` buckets are sent to AI. Context-aware TMX matches can reach `101%`, while memoQ's own fuzzy hint remains a separate reference.
-- The five-step setup journey, responsive navigation, protected unsaved edits, accessible controls, and focused Translation Records views make day-to-day configuration and diagnostics easier.
-- Lazy loading and packaging cleanup reduce startup memory and package size; both the standard ZIP and smaller 7z portable packages remain available.
-- The local gateway is restricted to loopback, update navigation is HTTPS-only, and managed downloads are verified against SHA-256 metadata before launch.
-- Desktop worker requests are bounded, Provider secrets fail closed when Windows secure storage is unavailable, and static analysis is enforced in CI.
-- Local database commits now use validated atomic replacement with a last-known-good recovery backup; malformed and oversized gateway requests also return stable JSON errors.
-- Standalone and worker-local runtimes can no longer create reversible credential files, and the runtime benchmark now measures the production worker composition explicitly.
-- Renderer refresh, polling, history-detail, and shell lifecycle behavior now lives behind focused hooks, and CI rejects every ESLint warning instead of carrying React Hooks debt.
-- Electron and desktop dependencies have been moved to security-maintained versions, with Node.js 22.13 or newer required only for source builds.
-- The repository and release packages no longer include memoQ SDK binaries, AddinSigner, or official SDK samples. Source builds resolve the two required compile-time assemblies into an ignored local cache.
-- The memoQ plugin and desktop gateway now verify the shared contract version against each other before the first request, gateway POST payloads are shape-validated up front, and the local database gained versioned schema migrations.
-- The renderer app shell was decomposed into focused page-domain hooks and components, the renderer IPC surface is generated from a single table shared by preload and main, and the runtime gained explicit history-presentation and state-view services.
-- Strict type checking (JSDoc annotations checked by `tsc --noEmit`) now gates the shared contract layer, the QA and bilingual modules, the entire asset parser layer, the provider config/governance/response/transport/prompt-builder/registry modules, and the renderer IPC surface through `pnpm run typecheck` and a CI step.
+**v1.0.60** completes Wave 3 design-system governance by eliminating ESLint suppressions, adding the CSS design-system lint gate, upgrading the vendored `@langlink-tech/antd-kit` package to `2.4.0`, and patching desktop dependencies. See [v1.0.60 release notes](docs/release-notes/v1.0.60.md) and earlier notes under `docs/release-notes/`.
 
 ## Repository Structure
 

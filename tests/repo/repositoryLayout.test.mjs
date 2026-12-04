@@ -469,5 +469,14 @@ test('documentation markdown files keep valid relative links and canonical headi
         `broken markdown link in ${mdFile}: ${target}`
       );
     }
+
+    assert.doesNotMatch(
+      content,
+      /(?:\/Users\/|~\/\.agents|~\/\.codex|~\/\.gemini)/,
+      `machine-local or external agent-home path not allowed in ${mdFile}`
+    );
   }
+
+  const agentsBytes = Buffer.byteLength(readFile('AGENTS.md'), 'utf8');
+  assert.ok(agentsBytes <= 320, `AGENTS.md exceeded 320-byte budget (${agentsBytes} bytes)`);
 });

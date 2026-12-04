@@ -30,42 +30,7 @@
 
 ## 当前版本亮点
 
-**v1.0.60** 完成第三阶段设计系统治理，清零 ESLint 抑制项，新增 CSS 设计系统 lint 门禁，将 vendored `@langlink-tech/antd-kit` 升级至 `2.4.0`，并修复桌面端依赖安全与打包兼容问题。参见 [发布说明](docs/release-notes/v1.0.60.md)。
-
-**v1.0.57** 将 memoQ 的确定性术语规则用于源文匹配和译文检查，支持大小写约束、完整词匹配、有限词尾 HalfPrefix，以及按语言侧生效的 NonTerm。资产预览和翻译记录展示已解析规则及未支持情况；**测试资产**可输入译文，在本地验证而无需调用 AI。参见 [发布说明](docs/release-notes/v1.0.57.md) 和 [规则兼容范围](docs/reference/glossary-languages.md#memoq-term-rules)。
-
-**v1.0.53** 修复中日韩术语与数字相邻时的漏匹配，新增可选严格术语检查、逐句资产证据、本地资产测试和重新翻译对比。可将翻译结果信息中的编号粘贴到插件 Options 窗口，打开对应的 Hub 记录。参见 [发布说明](docs/release-notes/v1.0.53.md) 和 [使用说明](docs/reference/translation-evidence.md)。
-
-**v1.0.52** 修复六项依赖安全告警，Windows 构建升级到 Electron Forge 8，无需迁移设置。详见[版本说明](docs/release-notes/v1.0.52.md)。
-
-**v1.0.51** 支持多语言术语表复用、按语言名称配置栏位、无表头导入，以及资产直接绑定和重命名。详见[版本说明](docs/release-notes/v1.0.51.md)。
-
-**v1.0.50** 桌面界面升级到 Ant Design 6 和 React 19，并接入 LangLink 统一的 antd kit：次要文字满足 WCAG 对比度底线，支持系统高对比度、降低透明度和强制颜色设置。插件合约和数据库 schema 不变。详见[版本说明](docs/release-notes/v1.0.50.md)。
-
-**v1.0.49** 为更新清单、下载资源和持久化更新状态，以及 sql.js 数据库句柄补上类型。更新和存储行为不变；便携版准备更新时如果清单资源缺失，会按完整性失败关闭。详见[版本说明](docs/release-notes/v1.0.49.md)。
-
-**v1.0.48** 用共享 domain 类型描述预览 helper 的 part/segment，以及 memoQ 集成安装选项。匹配行为、插件合约和数据库 schema 不变。详见[版本说明](docs/release-notes/v1.0.48.md)。
-
-**v1.0.47** 把 desktop runtime 组合根里的产品行为拆到独立 owner，并把 runtime、数据库、集成、预览 helper 和更新服务纳入 strict 类型检查。memoQ 插件合约和数据库 schema 不变。详见[版本说明](docs/release-notes/v1.0.47.md)。
-
-**v1.0.45**完善了并发配置保存和凭据恢复，修复了概览轮询中的进度状态，并优化了编辑保存保护、资产预览恢复、键盘操作和减少动态效果。详见[版本说明](docs/release-notes/v1.0.45.md)。
-
-`v1.0.40` 汇总了 `v1.0.20` 以来的产品、性能、安全、可靠性和打包改进：
-
-- “项目规则”现已将已有的元数据路由引擎开放为完整操作流程：支持新增、编辑、复制、启用、停用、删除、查看命中次数，并使用 memoQ 项目元数据测试规则。
-- Profile 可绑定上传的 TMX 或表格格式 Custom TM，并选择发送给 AI 的 `AI Hub TM score` 区间。带上下文的 TMX 命中最高可达 `101%`，memoQ 自带的模糊匹配提示仍作为独立参考。
-- 五步设置流程、响应式导航、未保存修改保护、键盘可访问控件和聚焦后的翻译记录视图，让日常配置与诊断更清晰。
-- 通过延迟加载和打包清理降低启动内存与包体积，同时保留标准 ZIP 和体积更小的 7z 便携包。
-- 本地网关仅监听 loopback，更新链接只接受 HTTPS，应用管理的下载会在启动前按 SHA-256 校验。
-- 本地数据库现在通过校验后的原子替换提交，并保留上一代有效恢复备份；非法或超限的网关请求会返回稳定 JSON 错误。
-- 独立服务和 worker 本地模式不再生成可逆凭据文件，运行时基准也已明确按生产 worker 组合测量。
-- Renderer 的刷新、轮询、历史详情和 Shell 生命周期已经收敛到专用 hooks，CI 也从保留 React Hooks 警告升级为拒绝任何 ESLint warning。
-- 桌面 worker 请求设有明确超时，Windows 安全存储不可用时 Provider 凭据保存会失败关闭，CI 同时执行静态分析。
-- Electron 与桌面端依赖已升级到持续安全维护的版本；只有源码构建需要 Node.js 22.13 或更高版本。
-- 仓库和发布包不再包含 memoQ SDK 二进制、AddinSigner 或官方 SDK 示例；源码构建只会将两个必要的编译期程序集解析到 Git 忽略的本地缓存。
-- memoQ 插件与本地网关现在会在首次请求前互相校验共享契约版本，网关 POST 请求体会先做轻量形状校验，本地数据库也引入了版本化的 schema 迁移。
-- 渲染层应用壳已拆分为聚焦的页面域 hooks 与组件，渲染层 IPC 面由 preload 与 main 共享的单一表生成，runtime 也补齐了显式依赖的历史呈现与状态视图服务。
-- 严格类型检查（JSDoc 注解 + `tsc --noEmit`）现已覆盖共享契约层、QA 与双语模块、完整的资产解析层、provider 配置/治理/响应/传输/提示词构建/注册表模块及渲染层 IPC 面，通过 `pnpm run typecheck` 与 CI 步骤执行。
+**v1.0.60** 完成第三阶段设计系统治理，清零 ESLint 抑制项，新增 CSS 设计系统 lint 门禁，将 vendored `@langlink-tech/antd-kit` 升级至 `2.4.0`，并修复桌面端依赖安全与打包兼容问题。参见 [v1.0.60 发布说明](docs/release-notes/v1.0.60.md)，更早版本说明见 `docs/release-notes/`。
 
 ## 运行时结构
 
