@@ -28,6 +28,7 @@
   },
   "dependencies": {
     "@langlink-tech/antd-kit": "file:vendor/langlink-tech-antd-kit-2.4.0-08d609a6.tgz",
+    "@langlink/l10n-qa-core": "^0.2.0",
     "antd": "6.6.6",
     "body-parser": "1.20.9",
     "dayjs": "^1.11.20",

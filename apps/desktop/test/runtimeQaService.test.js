@@ -100,3 +100,25 @@ test('QA service rejects document checks without segments', async () => {
     service.dispose();
   }
 });
+
+test('QA service surfaces document-level SOURCE_TARGET_INCONSISTENT and LEXICAL_INCONSISTENT checks', async () => {
+  const { service } = createHarness();
+  try {
+    const documentResult = await service.checkDocument({
+      document: { id: 'document-consistency', name: 'Consistency Doc' },
+      languages: { source: 'en', target: 'zh-CN' },
+      segments: [
+        { source: 'Save changes', target: '保存更改', segmentIndex: 0 },
+        { source: 'Save changes', target: '保存修改', segmentIndex: 1 },
+        { source: 'Configure dashboard layout', target: '配置仪表盘布局', segmentIndex: 2 },
+        { source: 'Refresh dashboard metrics', target: '刷新仪表盘指标', segmentIndex: 3 },
+        { source: 'Export dashboard report', target: '导出控制面板报告', segmentIndex: 4 }
+      ]
+    });
+    const ruleIds = new Set(documentResult.results.flatMap((item) => item.findings).map((finding) => finding.ruleId));
+    assert.equal(ruleIds.has('SOURCE_TARGET_INCONSISTENT'), true);
+    assert.equal(ruleIds.has('LEXICAL_INCONSISTENT'), true);
+  } finally {
+    service.dispose();
+  }
+});

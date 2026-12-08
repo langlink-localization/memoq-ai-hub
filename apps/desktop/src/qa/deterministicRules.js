@@ -1,9 +1,46 @@
 'use strict';
 
+const {
+  QA_RULE_CATALOG,
+  runDeterministicChecks: runCoreDeterministicChecks
+} = /** @type {typeof import('@langlink/l10n-qa-core/rules', { with: { 'resolution-mode': 'import' } })} */ (
+  // Node >=22.13 supports synchronous require() of ESM modules without top-level await.
+  require(/** @type {string} */ ('@langlink/l10n-qa-core/rules'))
+);
 const { evaluateTerminologyQa } = require('../asset/assetTerminology');
 const { normalizeFinding } = require('./qaContracts');
 
 /** @typedef {Record<string, unknown>} QaFindingInput */
+
+const INLINE_TAG_RE = /<\/?[a-z][^>]*>/gi;
+
+/** @type {Readonly<Record<string, Readonly<{ category: string, title: string }>>>} */
+const RULE_METADATA = Object.freeze({
+  EMPTY_TARGET: Object.freeze({ category: 'completeness', title: 'Empty translation' }),
+  UNTRANSLATED_COPY: Object.freeze({ category: 'accuracy', title: 'Source and target are identical' }),
+  PLACEHOLDER_MISSING: Object.freeze({ category: 'formatting', title: 'Missing placeholder' }),
+  PLACEHOLDER_EXTRA: Object.freeze({ category: 'formatting', title: 'Extra placeholder' }),
+  TAG_MISMATCH: Object.freeze({ category: 'formatting', title: 'Inline tags changed' }),
+  URL_CHANGED: Object.freeze({ category: 'formatting', title: 'URL, email, or path changed' }),
+  TB_SOURCE_FORBIDDEN: Object.freeze({ category: 'terminology', title: 'Forbidden source terminology' }),
+  TB_FORBIDDEN_USED: Object.freeze({ category: 'terminology', title: 'Forbidden terminology' }),
+  UNPAIRED_BRACKET: Object.freeze({ category: 'formatting', title: 'Unpaired bracket or quote' }),
+  NUMBER_MISMATCH: Object.freeze({ category: 'formatting', title: 'Numbers changed' }),
+  DATE_MISMATCH: Object.freeze({ category: 'formatting', title: 'Dates or times changed' }),
+  DATE_FORMAT: Object.freeze({ category: 'locale-convention', title: 'Locale date format mismatch' }),
+  DUPLICATE_WORD: Object.freeze({ category: 'fluency', title: 'Repeated word' }),
+  TERM_MISSING: Object.freeze({ category: 'terminology', title: 'Required terminology missing' }),
+  TERMINOLOGY_INCONSISTENT: Object.freeze({ category: 'terminology', title: 'Inconsistent terminology' }),
+  SOURCE_TARGET_INCONSISTENT: Object.freeze({ category: 'accuracy', title: 'Inconsistent translation' }),
+  SOURCE_LEFTOVER: Object.freeze({ category: 'accuracy', title: 'Untranslated source text leftover' }),
+  PUNCT_DUP: Object.freeze({ category: 'formatting', title: 'Repeated punctuation' }),
+  TRAILING_COLON: Object.freeze({ category: 'formatting', title: 'Trailing colon mismatch' }),
+  SENTENCE_END_PUNCT: Object.freeze({ category: 'formatting', title: 'Terminal punctuation mismatch' }),
+  WHITESPACE: Object.freeze({ category: 'formatting', title: 'Whitespace issue' }),
+  FULLWIDTH_HALFWIDTH: Object.freeze({ category: 'locale-convention', title: 'Fullwidth/halfwidth punctuation mismatch' }),
+  LENGTH_RATIO: Object.freeze({ category: 'completeness', title: 'Unusual length ratio' }),
+  LEXICAL_INCONSISTENT: Object.freeze({ category: 'terminology', title: 'Lexical inconsistency' })
+});
 
 /**
  * @param {RegExp} pattern
@@ -41,10 +78,133 @@ function addMismatch(findings, { ruleId, title, message, sourceEvidence, severit
 }
 
 /**
- * @typedef {Object} QaCheckSnapshot
- * @property {{ source: string, target: string }} segment
- * @property {{ contentHash: string }} revision
+ * @param {string} severity
+ * @returns {string}
  */
+function mapSeverity(severity) {
+  return severity === 'neutral' ? 'info' : severity;
+}
+
+/**
+ * @param {string} value
+ * @returns {string[]}
+ */
+function extractInlineTags(value) {
+  return (String(value || '').match(INLINE_TAG_RE) || []).map((tag) => String(tag));
+}
+
+/**
+ * @param {string} value
+ * @returns {string}
+ */
+function stripInlineTags(value) {
+  return String(value || '').replace(INLINE_TAG_RE, '');
+}
+
+/**
+ * @param {Record<string, any>} snapshot
+ * @param {number=} index
+ * @returns {import('@langlink/l10n-qa-core/model', { with: { 'resolution-mode': 'import' } }).Segment}
+ */
+function toQaCoreSegment(snapshot, index = 0) {
+  const source = String(snapshot?.segment?.source ?? '');
+  const target = String(snapshot?.segment?.target ?? '');
+  const segmentIndex = Number.isFinite(Number(snapshot?.segment?.segmentIndex))
+    ? Number(snapshot.segment.segmentIndex)
+    : index;
+  const id = String(snapshot?.segment?.previewPartId || segmentIndex);
+  return {
+    id,
+    index: segmentIndex,
+    location: { fileIndex: 0, unitId: id, segmentIndex },
+    sourceInner: source,
+    targetInner: target,
+    sourceText: stripInlineTags(source),
+    targetText: stripInlineTags(target),
+    sourceTags: extractInlineTags(source),
+    targetTags: extractInlineTags(target),
+    targetRange: null
+  };
+}
+
+/**
+ * @param {import('@langlink/l10n-qa-core/types', { with: { 'resolution-mode': 'import' } }).QaIssue} issue
+ * @returns {Record<string, unknown>}
+ */
+function mapCoreIssueToFinding(issue) {
+  const metadata = RULE_METADATA[issue.ruleId] || { category: 'other', title: issue.ruleId };
+  return {
+    category: metadata.category,
+    severity: mapSeverity(issue.severity),
+    title: metadata.title,
+    message: issue.message,
+    sourceEvidence: issue.evidence,
+    targetRange: issue.targetRange
+      ? { start: issue.targetRange.start, length: Math.max(0, issue.targetRange.end - issue.targetRange.start) }
+      : null,
+    suggestedTranslation: issue.suggestion || '',
+    ruleId: issue.ruleId,
+    termId: issue.termId || '',
+    confidence: 1,
+    origin: 'deterministic'
+  };
+}
+
+/**
+ * @param {Record<string, any>} snapshot
+ * @param {unknown[]} findings
+ */
+function runSupplementalChecks(snapshot, findings) {
+  const source = String(snapshot?.segment?.source ?? '');
+  const target = String(snapshot?.segment?.target ?? '');
+  /** @type {Array<[string, RegExp, string, string]>} */
+  const structures = [
+    ['currencies', /(?:[$€£¥₹₩]|\b(?:USD|EUR|GBP|CNY|JPY|RMB|CAD|AUD|CHF)\b)/gi, 'Currency markers changed', 'Currency markers in source and target do not match.'],
+    ['units', /\b\d+(?:[.,]\d+)?\s?(?:mm|cm|km|kg|mg|ml|l|°[CF]|kWh|MHz|GHz|GB|MB)\b/gi, 'Units changed', 'Measurements in source and target do not match.']
+  ];
+  for (const [ruleId, pattern, title, message] of structures) {
+    const sourceItems = collect(pattern, source);
+    const targetItems = collect(pattern, target);
+    if (!sameMultiset(sourceItems, targetItems)) {
+      addMismatch(findings, { ruleId, title, message, sourceEvidence: sourceItems.join(', ') });
+    }
+  }
+}
+
+/**
+ * @param {Record<string, any>} snapshot
+ * @param {unknown} terminologyMatches
+ * @param {unknown[]} findings
+ */
+function runTerminologyMatches(snapshot, terminologyMatches, findings) {
+  const target = String(snapshot?.segment?.target ?? '');
+  for (const match of Array.isArray(terminologyMatches) ? terminologyMatches : []) {
+    const entry = match.entry || match;
+    const variants = [entry.targetTerm, ...(entry.allowedVariants || [])].filter(Boolean);
+    const normalizedTarget = target.toLocaleLowerCase();
+    const present = variants.some((variant) => normalizedTarget.includes(String(variant).toLocaleLowerCase()));
+    const forbidden = entry.forbidden || entry.targetRules?.forbidden;
+    const violated = entry.targetRules
+      ? !evaluateTerminologyQa({ translatedText: target, matches: [match] }).ok
+      : ((!forbidden && !present) || (forbidden && present));
+    if (violated) {
+      findings.push({
+        category: 'terminology',
+        severity: 'major',
+        title: forbidden ? 'Forbidden terminology' : 'Required terminology missing',
+        message: forbidden
+          ? `Do not use “${entry.targetTerm}” for “${entry.sourceTerm}”.`
+          : `Use “${entry.targetTerm}” for “${entry.sourceTerm}”.`,
+        sourceEvidence: String(entry.sourceTerm || ''),
+        suggestedTranslation: '',
+        ruleId: forbidden ? 'forbidden-term' : 'required-term',
+        termId: String(entry.id || ''),
+        confidence: 1,
+        origin: 'deterministic'
+      });
+    }
+  }
+}
 
 /**
  * @param {Record<string, any>} snapshot
@@ -84,8 +244,89 @@ function runCustomRules(snapshot, rules, findings) {
 /**
  * @typedef {Object} DeterministicCheckOptions
  * @property {unknown=} terminologyMatches
+ * @property {unknown[]=} terminologyMatchesByIndex
  * @property {unknown=} rules
+ * @property {unknown[]=} rulesByIndex
+ * @property {readonly import('@langlink/l10n-qa-core/assets-types', { with: { 'resolution-mode': 'import' } }).GlossaryEntry[]=} glossary
+ * @property {ReadonlyMap<string, import('@langlink/l10n-qa-core/types', { with: { 'resolution-mode': 'import' } }).QaTermHits>=} segmentTermHits
+ * @property {readonly string[]=} enabledRules
+ * @property {import('@langlink/l10n-qa-core/types', { with: { 'resolution-mode': 'import' } }).QaUntranslatedCopyOptions=} untranslatedCopy
+ * @property {import('@langlink/l10n-qa-core/types', { with: { 'resolution-mode': 'import' } }).QaLocaleOptions=} locale
+ * @property {import('@langlink/l10n-qa-core/types', { with: { 'resolution-mode': 'import' } }).QaConsistencyOptions=} consistency
  */
+
+/**
+ * @param {Array<Record<string, any>>} snapshots
+ * @param {DeterministicCheckOptions} options
+ * @returns {import('@langlink/l10n-qa-core/types', { with: { 'resolution-mode': 'import' } }).QaCheckOptions}
+ */
+function buildCoreOptions(snapshots, options) {
+  /** @type {import('@langlink/l10n-qa-core/types', { with: { 'resolution-mode': 'import' } }).QaCheckOptions} */
+  const coreOptions = {};
+  if (Array.isArray(options.glossary)) coreOptions.glossary = options.glossary;
+  if (options.segmentTermHits) coreOptions.segmentTermHits = options.segmentTermHits;
+  if (Array.isArray(options.enabledRules)) coreOptions.enabledRules = options.enabledRules;
+  if (options.untranslatedCopy) coreOptions.untranslatedCopy = options.untranslatedCopy;
+  if (options.consistency) coreOptions.consistency = options.consistency;
+  if (options.locale) {
+    coreOptions.locale = options.locale;
+  } else {
+    const targetLocale = snapshots
+      .map((snapshot) => String(snapshot?.languages?.target || '').trim())
+      .find(Boolean);
+    if (targetLocale) coreOptions.locale = { targetLocale };
+  }
+  return coreOptions;
+}
+
+/**
+ * Run all deterministic QA checks across an entire document of snapshots,
+ * including document-level rules (SOURCE_TARGET_INCONSISTENT, LEXICAL_INCONSISTENT,
+ * TERMINOLOGY_INCONSISTENT) from @langlink/l10n-qa-core.
+ *
+ * @param {Array<Record<string, any>>} snapshots
+ * @param {DeterministicCheckOptions=} options
+ * @returns {{ findingsBySegment: Array<Array<Record<string, any>>>, coreResult: import('@langlink/l10n-qa-core/types', { with: { 'resolution-mode': 'import' } }).QaResult }}
+ */
+function runDocumentDeterministicChecks(snapshots, options = {}) {
+  const list = Array.isArray(snapshots) ? snapshots : [];
+  const coreSegments = list.map((snapshot, index) => toQaCoreSegment(snapshot, index));
+  const coreResult = runCoreDeterministicChecks(coreSegments, buildCoreOptions(list, options));
+
+  /** @type {Map<string, number>} */
+  const indexBySegmentId = new Map();
+  /** @type {Map<number, number>} */
+  const indexBySegmentIndex = new Map();
+  coreSegments.forEach((segment, position) => {
+    if (!indexBySegmentId.has(segment.id)) indexBySegmentId.set(segment.id, position);
+    if (!indexBySegmentIndex.has(segment.index)) indexBySegmentIndex.set(segment.index, position);
+  });
+
+  /** @type {Array<Array<Record<string, unknown>>>} */
+  const rawFindingsBySegment = list.map(() => []);
+  for (const issue of coreResult.issues) {
+    const position = indexBySegmentId.get(issue.segmentId) ?? indexBySegmentIndex.get(issue.segmentIndex);
+    if (position !== undefined && rawFindingsBySegment[position]) {
+      rawFindingsBySegment[position].push(mapCoreIssueToFinding(issue));
+    }
+  }
+
+  const findingsBySegment = list.map((snapshot, index) => {
+    const findings = rawFindingsBySegment[index];
+    runSupplementalChecks(snapshot, findings);
+    const terminologyMatches = Array.isArray(options.terminologyMatchesByIndex)
+      ? options.terminologyMatchesByIndex[index]
+      : options.terminologyMatches;
+    runTerminologyMatches(snapshot, terminologyMatches, findings);
+    const rules = Array.isArray(options.rulesByIndex)
+      ? options.rulesByIndex[index]
+      : options.rules;
+    runCustomRules(snapshot, rules, findings);
+    return findings.map((finding) => normalizeFinding(finding, snapshot.revision.contentHash));
+  });
+
+  return { findingsBySegment, coreResult };
+}
 
 /**
  * @param {Record<string, any>} snapshot
@@ -93,81 +334,13 @@ function runCustomRules(snapshot, rules, findings) {
  * @returns {Array<Record<string, any>>}
  */
 function runDeterministicChecks(snapshot, options = {}) {
-  const source = snapshot.segment.source;
-  const target = snapshot.segment.target;
-  const findings = [];
-
-  if (!target.trim()) {
-    findings.push({ category: 'completeness', severity: 'critical', title: 'Empty translation', message: 'The target segment is empty.', ruleId: 'empty-target', confidence: 1 });
-  } else if (source.trim() === target.trim()) {
-    findings.push({ category: 'accuracy', severity: 'major', title: 'Source and target are identical', message: 'The target is identical to the source.', sourceEvidence: source.slice(0, 500), ruleId: 'source-equals-target', confidence: 1 });
-  }
-
-  /** @type {Array<[string, RegExp, string, string]>} */
-  const structures = [
-    ['numbers', /[-+]?\d+(?:[.,]\d+)*(?:%|‰)?/g, 'Numbers changed', 'Numbers in source and target do not match.'],
-    ['dates', /\b(?:\d{1,4}[/.\-]\d{1,2}(?:[/.\-]\d{1,4})?|\d{1,2}:\d{2}(?::\d{2})?)\b/g, 'Dates or times changed', 'Dates or times in source and target do not match.'],
-    ['currencies', /(?:[$€£¥₹₩]|\b(?:USD|EUR|GBP|CNY|JPY|RMB|CAD|AUD|CHF)\b)/gi, 'Currency markers changed', 'Currency markers in source and target do not match.'],
-    ['units', /\b\d+(?:[.,]\d+)?\s?(?:mm|cm|km|kg|mg|ml|l|°[CF]|kWh|MHz|GHz|GB|MB)\b/gi, 'Units changed', 'Measurements in source and target do not match.'],
-    ['tags', /<\/?[a-z][^>]*>/gi, 'Inline tags changed', 'Inline tags in source and target do not match.'],
-    ['placeholders', /\{\{[^}]+\}\}|\{\d+\}|%\d*\$?[a-z]/gi, 'Placeholders changed', 'Placeholders in source and target do not match.'],
-    ['urls', /https?:\/\/[^\s)\]}]+/gi, 'URLs changed', 'URLs in source and target do not match.'],
-    ['emails', /[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi, 'Email addresses changed', 'Email addresses in source and target do not match.']
-  ];
-  for (const [ruleId, pattern, title, message] of structures) {
-    const sourceItems = collect(pattern, source);
-    const targetItems = collect(pattern, target);
-    if (!sameMultiset(sourceItems, targetItems)) {
-      addMismatch(findings, { ruleId, title, message, sourceEvidence: sourceItems.join(', ') });
-    }
-  }
-
-  if (/^\s|\s$/.test(target)) {
-    findings.push({ category: 'formatting', severity: 'minor', title: 'Outer whitespace', message: 'The target contains leading or trailing whitespace.', ruleId: 'outer-whitespace', confidence: 1 });
-  }
-  if (/ {2,}/.test(target)) {
-    findings.push({ category: 'formatting', severity: 'minor', title: 'Repeated spaces', message: 'The target contains repeated spaces.', ruleId: 'repeated-space', confidence: 1 });
-  }
-  const sourceTerminal = source.trim().match(/[.!?。！？…]+$/)?.[0] || '';
-  const targetTerminal = target.trim().match(/[.!?。！？…]+$/)?.[0] || '';
-  if (sourceTerminal && !targetTerminal) {
-    findings.push({ category: 'formatting', severity: 'minor', title: 'Terminal punctuation missing', message: 'The target is missing terminal punctuation.', sourceEvidence: sourceTerminal, ruleId: 'terminal-punctuation', confidence: 1 });
-  }
-  if (source.length >= 20 && target.trim()) {
-    const ratio = target.length / source.length;
-    if (ratio < 0.25 || ratio > 3) {
-      findings.push({ category: 'completeness', severity: 'minor', title: 'Unusual length ratio', message: `Target/source length ratio is ${ratio.toFixed(2)}.`, ruleId: 'length-ratio', confidence: 0.9 });
-    }
-  }
-
-  for (const match of Array.isArray(options.terminologyMatches) ? options.terminologyMatches : []) {
-    const entry = match.entry || match;
-    const variants = [entry.targetTerm, ...(entry.allowedVariants || [])].filter(Boolean);
-    const normalizedTarget = target.toLocaleLowerCase();
-    const present = variants.some((variant) => normalizedTarget.includes(String(variant).toLocaleLowerCase()));
-    const forbidden = entry.forbidden || entry.targetRules?.forbidden;
-    const violated = entry.targetRules
-      ? !evaluateTerminologyQa({ translatedText: target, matches: [match] }).ok
-      : ((!forbidden && !present) || (forbidden && present));
-    if (violated) {
-      findings.push({
-        category: 'terminology',
-        severity: 'major',
-        title: forbidden ? 'Forbidden terminology' : 'Required terminology missing',
-        message: forbidden
-          ? `Do not use “${entry.targetTerm}” for “${entry.sourceTerm}”.`
-          : `Use “${entry.targetTerm}” for “${entry.sourceTerm}”.`,
-        sourceEvidence: String(entry.sourceTerm || ''),
-        suggestedTranslation: '',
-        ruleId: forbidden ? 'forbidden-term' : 'required-term',
-        termId: String(entry.id || ''),
-        confidence: 1
-      });
-    }
-  }
-
-  runCustomRules(snapshot, options.rules, findings);
-  return findings.map((finding) => normalizeFinding(finding, snapshot.revision.contentHash));
+  return runDocumentDeterministicChecks([snapshot], options).findingsBySegment[0] || [];
 }
 
-module.exports = { runDeterministicChecks };
+module.exports = {
+  QA_RULE_CATALOG,
+  RULE_METADATA,
+  runDeterministicChecks,
+  runDocumentDeterministicChecks,
+  toQaCoreSegment
+};

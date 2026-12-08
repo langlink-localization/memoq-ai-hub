@@ -2,7 +2,7 @@
 
 const crypto = require('crypto');
 const { createQaSnapshot, QA_FEEDBACK_STATES, sha256 } = require('./qaContracts');
-const { runDeterministicChecks } = require('./deterministicRules');
+const { runDeterministicChecks, runDocumentDeterministicChecks } = require('./deterministicRules');
 const { runAiQualityCheck } = require('./aiQualityChecker');
 
 const QA_CHECKER_VERSION = 'qa-v1';
@@ -94,10 +94,18 @@ function createQaCoordinator(options = {}) {
     activeRequests.set(key, controller);
     const startedAt = Date.now();
     const fastStartedAt = Date.now();
-    const deterministicFindings = runDeterministicChecks(snapshot, {
-      terminologyMatches: payload.terminologyMatches,
-      rules: payload.rules
-    });
+    const deterministicFindings = Array.isArray(payload.deterministicFindings)
+      ? payload.deterministicFindings
+      : runDeterministicChecks(snapshot, {
+        terminologyMatches: payload.terminologyMatches,
+        rules: payload.rules,
+        glossary: payload.glossary,
+        segmentTermHits: payload.segmentTermHits,
+        enabledRules: payload.enabledRules,
+        untranslatedCopy: payload.untranslatedCopy,
+        locale: payload.locale,
+        consistency: payload.consistency
+      });
     const fastCheckMs = Date.now() - fastStartedAt;
     const cacheKey = sha256(`${QA_CHECKER_VERSION}:${snapshot.revision.contentHash}:${payload.ai?.providerId || ''}:${payload.ai?.model || ''}`);
     /** @type {any} */
@@ -277,6 +285,22 @@ function createQaCoordinator(options = {}) {
       error.code = 'QA_INVALID_REQUEST';
       throw error;
     }
+    const segmentPayloads = segments.map((segment, index) => ({
+      ...payload,
+      requestId: crypto.randomUUID(),
+      segment: { ...segment, segmentIndex: segment.segmentIndex ?? index }
+    }));
+    const snapshots = segmentPayloads.map((segmentPayload) => createQaSnapshot(segmentPayload));
+    const { findingsBySegment } = runDocumentDeterministicChecks(snapshots, {
+      terminologyMatches: payload.terminologyMatches,
+      rules: payload.rules,
+      glossary: payload.glossary,
+      segmentTermHits: payload.segmentTermHits,
+      enabledRules: payload.enabledRules,
+      untranslatedCopy: payload.untranslatedCopy,
+      locale: payload.locale,
+      consistency: payload.consistency
+    });
     const concurrency = Math.max(1, Math.min(4, Number(payload.concurrency) || 2));
     const results = new Array(segments.length);
     let cursor = 0;
@@ -284,9 +308,8 @@ function createQaCoordinator(options = {}) {
       while (cursor < segments.length) {
         const index = cursor++;
         results[index] = await checkSegment({
-          ...payload,
-          requestId: crypto.randomUUID(),
-          segment: { ...segments[index], segmentIndex: segments[index].segmentIndex ?? index }
+          ...segmentPayloads[index],
+          deterministicFindings: findingsBySegment[index]
         });
       }
     }

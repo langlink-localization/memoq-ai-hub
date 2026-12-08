@@ -5,6 +5,7 @@ const { ASSET_PURPOSES, buildAssetContext, normalizeAssetPurpose } = require('..
 const { settleActivePreviewSnapshot, DEFAULT_PREVIEW_SETTLE_MS, DEFAULT_PREVIEW_SETTLE_MAX_WAITS } = require('./previewSnapshotSettle');
 const { getProviderCapabilities } = require('../provider/providerRegistry');
 const { createQaCoordinator, createSummary } = require('../qa/qaCoordinator');
+const { runDocumentDeterministicChecks } = require('../qa/deterministicRules');
 const { createQaSnapshot } = require('../qa/qaContracts');
 const {
   buildSegmentTbContext,
@@ -443,6 +444,22 @@ function createRuntimeQaService(options = /** @type {import('../types/runtimeDom
    */
   async function checkQaSegmentsWithConcurrency(payload, segments, concurrency = 3) {
     const items = Array.isArray(segments) ? segments : [];
+    const preparedPayloads = items.map((item, index) => prepareQaPayload({
+      ...payload,
+      requestId: crypto.randomUUID(),
+      segment: { ...item, segmentIndex: item.segmentIndex ?? index }
+    }));
+    const snapshots = preparedPayloads.map((prepared) => createQaSnapshot(prepared));
+    const { findingsBySegment } = runDocumentDeterministicChecks(snapshots, {
+      terminologyMatchesByIndex: preparedPayloads.map((prepared) => prepared.terminologyMatches),
+      rulesByIndex: preparedPayloads.map((prepared) => prepared.rules),
+      glossary: payload.glossary,
+      segmentTermHits: payload.segmentTermHits,
+      enabledRules: payload.enabledRules,
+      untranslatedCopy: payload.untranslatedCopy,
+      locale: payload.locale,
+      consistency: payload.consistency
+    });
     const results = new Array(items.length);
     let cursor = 0;
     /**
@@ -450,11 +467,10 @@ function createRuntimeQaService(options = /** @type {import('../types/runtimeDom
     async function worker() {
       while (cursor < items.length) {
         const index = cursor++;
-        results[index] = await qaCoordinator.checkSegment(prepareQaPayload({
-          ...payload,
-          requestId: crypto.randomUUID(),
-          segment: { ...items[index], segmentIndex: items[index].segmentIndex ?? index }
-        }));
+        results[index] = await qaCoordinator.checkSegment({
+          ...preparedPayloads[index],
+          deterministicFindings: findingsBySegment[index]
+        });
       }
     }
     await Promise.all(Array.from({ length: Math.min(Math.max(1, concurrency), items.length) }, () => worker()));

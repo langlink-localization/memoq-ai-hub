@@ -2,8 +2,13 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createQaSnapshot } = require('../src/qa/qaContracts');
-const { runDeterministicChecks } = require('../src/qa/deterministicRules');
+const { QA_CATEGORIES, createQaSnapshot } = require('../src/qa/qaContracts');
+const {
+  QA_RULE_CATALOG,
+  RULE_METADATA,
+  runDeterministicChecks,
+  runDocumentDeterministicChecks
+} = require('../src/qa/deterministicRules');
 const { applyConfidenceThreshold, runAiQualityCheck } = require('../src/qa/aiQualityChecker');
 const { createQaCoordinator, mergeFindings } = require('../src/qa/qaCoordinator');
 
@@ -65,7 +70,83 @@ test('deterministic QA catches structural data, whitespace, length, terminology,
     rules: [{ id: 'rule-1', name: 'No EUR', type: 'contains', scope: 'target', value: 'EUR', severity: 'major', category: 'locale-convention' }]
   });
   const ids = new Set(findings.map((finding) => finding.ruleId));
-  ['numbers', 'dates', 'currencies', 'outer-whitespace', 'required-term', 'rule-1'].forEach((id) => assert.equal(ids.has(id), true, id));
+  ['NUMBER_MISMATCH', 'DATE_MISMATCH', 'SENTENCE_END_PUNCT', 'WHITESPACE', 'currencies', 'required-term', 'rule-1'].forEach((id) => assert.equal(ids.has(id), true, id));
+  const numberFinding = findings.find((finding) => finding.ruleId === 'NUMBER_MISMATCH');
+  assert.deepEqual(numberFinding?.targetRange, { start: 9, length: 2 });
+});
+
+test('deterministic QA exposes all 24 @langlink/l10n-qa-core catalog rules with valid metadata', () => {
+  assert.equal(QA_RULE_CATALOG.length, 24);
+  const catalogIds = new Set(QA_RULE_CATALOG.map((rule) => rule.ruleId));
+  assert.equal(catalogIds.has('SOURCE_TARGET_INCONSISTENT'), true);
+  assert.equal(catalogIds.has('LEXICAL_INCONSISTENT'), true);
+  for (const rule of QA_RULE_CATALOG) {
+    const metadata = RULE_METADATA[rule.ruleId];
+    assert.ok(metadata, `missing RULE_METADATA for ${rule.ruleId}`);
+    assert.equal(QA_CATEGORIES.includes(metadata.category), true, `invalid category for ${rule.ruleId}`);
+    assert.ok(metadata.title.length > 0, `empty title for ${rule.ruleId}`);
+  }
+});
+
+test('deterministic QA maps inline tags, empty target, placeholders, glossary, and neutral severity', () => {
+  const tagFindings = runDeterministicChecks(createQaSnapshot({
+    document: { id: 'doc-tags' },
+    segment: { source: 'Bitte <b>jetzt</b> speichern.', target: 'Please save now.' }
+  }));
+  assert.equal(tagFindings.some((finding) => finding.ruleId === 'TAG_MISMATCH' && finding.severity === 'critical'), true);
+
+  const emptyFindings = runDeterministicChecks(createQaSnapshot({
+    document: { id: 'doc-empty' },
+    segment: { source: 'Continue', target: '' }
+  }));
+  assert.equal(emptyFindings.some((finding) => finding.ruleId === 'EMPTY_TARGET' && finding.severity === 'critical'), true);
+
+  const placeholderFindings = runDeterministicChecks(createQaSnapshot({
+    document: { id: 'doc-ph' },
+    segment: { source: 'Hello {0}', target: '你好' }
+  }));
+  assert.equal(placeholderFindings.some((finding) => finding.ruleId === 'PLACEHOLDER_MISSING'), true);
+
+  const lengthFindings = runDeterministicChecks(createQaSnapshot({
+    document: { id: 'doc-len' },
+    segment: { source: 'This is a long source sentence with enough characters to trigger length ratio checks.', target: '短' }
+  }), { enabledRules: ['LENGTH_RATIO'] });
+  assert.equal(lengthFindings.some((finding) => finding.ruleId === 'LENGTH_RATIO' && finding.severity === 'info'), true);
+
+  const workspaceTerm = { id: 'term-ws', source: 'Workspace', target: '工作区' };
+  const glossaryFindings = runDeterministicChecks(createQaSnapshot({
+    document: { id: 'doc-tb' },
+    segment: { segmentIndex: 0, source: 'Open Workspace', target: '打开项目' }
+  }), {
+    glossary: [workspaceTerm],
+    segmentTermHits: new Map([['0', {
+      source: [{ entry: workspaceTerm, start: 5, end: 14, matchKind: 'exact', caseMatch: 'exact' }],
+      target: []
+    }]])
+  });
+  assert.equal(glossaryFindings.some((finding) => finding.ruleId === 'TERM_MISSING' && finding.termId === 'term-ws'), true);
+});
+
+test('document deterministic QA detects SOURCE_TARGET_INCONSISTENT and LEXICAL_INCONSISTENT across segments', async () => {
+  const snapshots = [
+    createQaSnapshot({ document: { id: 'doc-cons' }, languages: { source: 'en', target: 'zh-CN' }, segment: { segmentIndex: 0, source: 'Save changes', target: '保存更改' } }),
+    createQaSnapshot({ document: { id: 'doc-cons' }, languages: { source: 'en', target: 'zh-CN' }, segment: { segmentIndex: 1, source: 'Save changes', target: '保存修改' } })
+  ];
+  const { findingsBySegment } = runDocumentDeterministicChecks(snapshots);
+  assert.equal(findingsBySegment[1].some((finding) => finding.ruleId === 'SOURCE_TARGET_INCONSISTENT'), true);
+
+  const coordinator = createQaCoordinator();
+  const docResult = await coordinator.checkDocument({
+    document: { id: 'doc-lex' },
+    languages: { source: 'en', target: 'zh-CN' },
+    segments: [
+      { segmentIndex: 0, source: 'Configure dashboard layout', target: '配置仪表盘布局' },
+      { segmentIndex: 1, source: 'Refresh dashboard metrics', target: '刷新仪表盘指标' },
+      { segmentIndex: 2, source: 'Export dashboard report', target: '导出控制面板报告' }
+    ]
+  });
+  const lexicalFindings = docResult.results.flatMap((item) => item.findings).filter((finding) => finding.ruleId === 'LEXICAL_INCONSISTENT');
+  assert.ok(lexicalFindings.length >= 1, 'expected LEXICAL_INCONSISTENT finding');
 });
 
 test('deterministic QA skips disabled profile rules', () => {
