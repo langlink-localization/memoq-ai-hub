@@ -23,15 +23,10 @@ const DEFAULT_PROFILE_USER_PROMPT = [
   'Source segment:',
   '{{source-text}}',
   '',
-  '[Current target text:',
-  ']{{target-text}}[',
-  ']',
-  '[Above source context:',
-  ']{{above-source-text}}[',
-  ']',
-  '[Below source context:',
-  ']{{below-source-text}}[',
-  ']'
+  // Conditional [before]{{token}}[after] wrappers stripped when placeholders are empty.
+  '[Current target text:\n]{{target-text}}[\n]',
+  '[Above source context:\n]{{above-source-text}}[\n]',
+  '[Below source context:\n]{{below-source-text}}[\n]'
 ].join('\n');
 const DEFAULT_BATCH_SYSTEM_PROMPT = 'You are translating a batch from {{source-language}} to {{target-language}}. Keep terminology, placeholders, and formatting consistent across every segment. Use each segment payload for matched terminology, memoQ TM hints, uploaded TM matches, and document context.';
 const DEFAULT_BATCH_USER_PROMPT = [

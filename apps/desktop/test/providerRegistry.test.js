@@ -37,6 +37,12 @@ function createPromptCacheKey(...args) {
   ));
 }
 
+function createProviderPromptCacheKey(...args) {
+  return withMockedModules({ openai: DefaultOpenAI }, (providerRegistryModule) => (
+    providerRegistryModule.createProviderPromptCacheKey(...args)
+  ));
+}
+
 function withMockedModules(mockedModules, callback) {
   const originalLoad = Module._load;
   delete require.cache[providerRegistryModulePath];
@@ -2069,5 +2075,121 @@ test('provider registry translateBatch accepts the array response contract', asy
       { index: 0, text: 'A' },
       { index: 1, text: 'B' }
     ]);
+  });
+});
+
+test('provider prompt cache key stays stable across segments while local cache keys stay distinct', async () => {
+  const provider = { id: 'provider-1', type: 'openai', name: 'OpenAI', baseUrl: 'https://api.openai.com/v1', models: [] };
+  const keyA = createProviderPromptCacheKey({
+    provider,
+    modelName: 'gpt-5.4-mini',
+    requestType: 'Plaintext',
+    sourceLanguage: 'EN',
+    targetLanguage: 'ZH',
+    systemPrompt: 'Stable system prefix',
+    prompt: 'Segment 1'
+  });
+  const keyB = createProviderPromptCacheKey({
+    provider,
+    modelName: 'gpt-5.4-mini',
+    requestType: 'Plaintext',
+    sourceLanguage: 'EN',
+    targetLanguage: 'ZH',
+    systemPrompt: 'Stable system prefix',
+    prompt: 'Segment 2'
+  });
+  assert.equal(keyA, keyB);
+
+  const localCache = new Map();
+  const { MockOpenAI, calls } = createMockOpenAI({
+    responsesCreate: async (request) => {
+      const text = JSON.parse(request.input).segments[0].sourceText === 'First' ? '第一' : '第二';
+      return {
+        output_parsed: { translation: text },
+        output_text: text,
+        usage: {
+          input_tokens: 50,
+          output_tokens: 12,
+          total_tokens: 62,
+          input_tokens_details: { cached_tokens: 30 }
+        }
+      };
+    }
+  });
+
+  await withMockedModules({ openai: MockOpenAI }, async () => {
+    const { createProviderRegistry: loadRegistry } = require(providerRegistryModulePath);
+    const registry = loadRegistry();
+    const shared = {
+      provider,
+      apiKey: 'test',
+      modelName: 'gpt-5.4-mini',
+      sourceLanguage: 'EN',
+      targetLanguage: 'ZH',
+      tmSource: '',
+      tmTarget: '',
+      metadata: {},
+      profile: {},
+      requestType: 'Plaintext',
+      requestOptions: {
+        providerPromptCacheEnabled: true,
+        localPromptCacheEnabled: true,
+        readPromptCache: (key) => localCache.get(key) || '',
+        writePromptCache: (key, text) => localCache.set(key, text)
+      }
+    };
+
+    const first = await registry.translateSegment({ ...shared, sourceText: 'First' });
+    const second = await registry.translateSegment({ ...shared, sourceText: 'Second' });
+    assert.equal(first.text, '第一');
+    assert.equal(second.text, '第二');
+    assert.equal(calls.responses.length, 2);
+    assert.equal(calls.responses[0].request.prompt_cache_key, calls.responses[1].request.prompt_cache_key);
+    assert.equal(first.usage.inputTokens, 50);
+    assert.equal(first.usage.outputTokens, 12);
+    assert.equal(first.usage.cachedPromptTokens, 30);
+  });
+});
+
+test('checkQuality fallback omits temperature/max_tokens for GPT-5 compatible chat routes and preserves usage', async () => {
+  const { MockOpenAI, calls } = createMockOpenAI({
+    chatCreate: async (request) => {
+      if (request.response_format) {
+        const err = new Error('response_format json_schema is not supported');
+        err.status = 400;
+        throw err;
+      }
+      return {
+        choices: [{ message: { content: JSON.stringify({ findings: [] }) } }],
+        usage: { prompt_tokens: 90, completion_tokens: 20, total_tokens: 110 }
+      };
+    }
+  });
+
+  await withMockedModules({ openai: MockOpenAI }, async () => {
+    const { createProviderRegistry: loadRegistry } = require(providerRegistryModulePath);
+    const registry = loadRegistry();
+    const res = await registry.checkQuality({
+      provider: {
+        id: 'compat-1',
+        type: 'openai-compatible',
+        name: 'Compat',
+        baseUrl: 'https://example.test/v1',
+        requestPath: '/chat/completions',
+        capabilities: { responseFormat: 'json_schema' },
+        models: []
+      },
+      apiKey: 'test',
+      modelName: 'gpt-5.4-mini',
+      snapshot: { languages: { source: 'en', target: 'zh' }, segment: { source: 'Hi', target: '你好' }, context: {} }
+    });
+    assert.deepEqual(res.output, { findings: [] });
+    assert.equal(calls.chats.length, 2);
+    const fallbackRequest = calls.chats.at(-1).request;
+    assert.equal('temperature' in fallbackRequest, false);
+    assert.equal('max_tokens' in fallbackRequest, false);
+    assert.equal(fallbackRequest.max_completion_tokens, 4000);
+    assert.equal(res.usage.inputTokens, 90);
+    assert.equal(res.usage.outputTokens, 20);
   });
 });

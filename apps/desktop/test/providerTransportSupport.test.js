@@ -10,6 +10,8 @@ const {
   createChatMessages,
   createClient,
   createProviderTransport,
+  extractTokenUsage,
+  isReasoningOrGpt5Model,
   shouldFallbackFromStructuredError,
   withAbortableTimeout
 } = require('../src/provider/providerTransportSupport');
@@ -171,4 +173,112 @@ test('provider transport facade executes text, structured, and streaming request
   assert.equal(streamResult, 'response-stream');
   assert.equal(calls.length, 3);
   assert.equal(Object.isFrozen(transport), true);
+});
+
+test('provider transport omits temperature and uses max_completion_tokens for GPT-5 routes while preserving full token usage', async () => {
+  const chatCalls = [];
+  const responseCalls = [];
+  class FakeOpenAI {
+    constructor() {
+      this.chat = {
+        completions: {
+          create: async (request) => {
+            chatCalls.push(request);
+            return {
+              choices: [{ message: { content: 'ok' } }],
+              usage: {
+                prompt_tokens: 120,
+                completion_tokens: 45,
+                total_tokens: 165,
+                prompt_tokens_details: { cached_tokens: 80 },
+                completion_tokens_details: { reasoning_tokens: 15 }
+              }
+            };
+          }
+        }
+      };
+      this.responses = {
+        create: async (request) => {
+          responseCalls.push(request);
+          return {
+            output_text: '{"ok":true}',
+            usage: {
+              input_tokens: 200,
+              output_tokens: 60,
+              total_tokens: 260,
+              input_tokens_details: { cached_tokens: 100 },
+              output_tokens_details: { reasoning_tokens: 20 }
+            }
+          };
+        }
+      };
+    }
+  }
+
+  assert.equal(isReasoningOrGpt5Model('gpt-5.4-mini'), true);
+  assert.equal(isReasoningOrGpt5Model('openai/gpt-5-mini'), true);
+  assert.equal(isReasoningOrGpt5Model('o3-mini'), true);
+  assert.equal(isReasoningOrGpt5Model('gpt-4.1-mini'), false);
+
+  const transport = createProviderTransport({ sdkLoader: async () => ({ OpenAI: FakeOpenAI }) });
+
+  const gpt5Chat = await transport.callTextModel({
+    provider: { type: 'openai-compatible', baseUrl: 'https://example.test/v1', requestPath: '/chat/completions' },
+    apiKey: 'key',
+    modelName: 'gpt-5.4-mini',
+    systemPrompt: 'sys',
+    prompt: 'user',
+    maxOutputTokens: 1200,
+    temperature: 0.2,
+    timeoutMs: 500
+  });
+  assert.equal('temperature' in chatCalls[0], false);
+  assert.equal('max_tokens' in chatCalls[0], false);
+  assert.equal(chatCalls[0].max_completion_tokens, 1200);
+  assert.deepEqual(gpt5Chat.usage, {
+    inputTokens: 120,
+    outputTokens: 45,
+    totalTokens: 165,
+    cachedPromptTokens: 80,
+    reasoningTokens: 15
+  });
+  assert.deepEqual(gpt5Chat.providerMetadata, gpt5Chat.usage);
+
+  const gpt4Chat = await transport.callTextModel({
+    provider: { type: 'openai-compatible', baseUrl: 'https://example.test/v1', requestPath: '/chat/completions' },
+    apiKey: 'key',
+    modelName: 'gpt-4.1-mini',
+    systemPrompt: 'sys',
+    prompt: 'user',
+    maxOutputTokens: 1200,
+    temperature: 0.2,
+    timeoutMs: 500
+  });
+  assert.equal(gpt4Chat.usage.inputTokens, 120);
+  assert.equal(chatCalls[1].temperature, 0.2);
+  assert.equal(chatCalls[1].max_tokens, 1200);
+
+  const gpt5Resp = await transport.callTextModel({
+    provider: { type: 'openai', baseUrl: 'https://api.openai.com/v1' },
+    apiKey: 'key',
+    modelName: 'gpt-5.4-mini',
+    systemPrompt: 'sys',
+    prompt: 'user',
+    maxOutputTokens: 800,
+    temperature: 0.1,
+    timeoutMs: 500
+  });
+  assert.equal('temperature' in responseCalls[0], false);
+  assert.equal(responseCalls[0].max_output_tokens, 800);
+  assert.deepEqual(extractTokenUsage({
+    usage: { input_tokens: 10, output_tokens: 5, total_tokens: 15 }
+  }), {
+    inputTokens: 10,
+    outputTokens: 5,
+    totalTokens: 15,
+    cachedPromptTokens: 0,
+    reasoningTokens: 0
+  });
+  assert.equal(gpt5Resp.usage.outputTokens, 60);
+  assert.equal(gpt5Resp.providerMetadata.reasoningTokens, 20);
 });

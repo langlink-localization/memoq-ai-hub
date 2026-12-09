@@ -152,6 +152,7 @@ const DEFAULT_PROFILE_SYSTEM_PROMPT = 'You are a precise translation assistant.'
  * @typedef {Object} QualityCheckResult
  * @property {unknown} output
  * @property {number} latencyMs
+ * @property {Record<string, unknown> | null=} usage
  * @property {Record<string, unknown> | null} providerMetadata
  * @property {string} providerId
  * @property {string} providerName
@@ -162,6 +163,8 @@ const DEFAULT_PROFILE_SYSTEM_PROMPT = 'You are a precise translation assistant.'
  * @typedef {Object} TranslateSegmentResult
  * @property {string} text
  * @property {number} latencyMs
+ * @property {Record<string, unknown> | null=} usage
+ * @property {Record<string, unknown> | null=} providerMetadata
  * @property {{ mode: 'single', segmentIndexes: number[], systemPrompt: string, promptPreview: string, userPrompt: string, items: StructuredSegmentPayload[] }=} requestMetadata
  * @property {PromptCacheInfo} promptCache
  */
@@ -181,6 +184,8 @@ const DEFAULT_PROFILE_SYSTEM_PROMPT = 'You are a precise translation assistant.'
  * @typedef {Object} TranslateBatchResult
  * @property {Array<{ index: number, text: string }>} translations
  * @property {number} latencyMs
+ * @property {Record<string, unknown> | null=} usage
+ * @property {Record<string, unknown> | null=} providerMetadata
  * @property {PromptCacheInfo} promptCache
  * @property {BatchRequestMetadata=} requestMetadata
  */
@@ -310,6 +315,32 @@ function buildConnectionTestFailureMessage(provider, mappedError) {
   }
 
   return baseMessage;
+}
+
+/**
+ * @param {Record<string, any>} args
+ * @returns {string}
+ */
+function createProviderPromptCacheKey({
+  provider,
+  modelName,
+  requestType,
+  sourceLanguage,
+  targetLanguage,
+  systemPrompt
+}) {
+  const sanitizedProvider = sanitizeProvider(provider);
+  const payload = JSON.stringify({
+    providerId: String(sanitizedProvider.id || ''),
+    providerType: sanitizedProvider.type,
+    modelName: String(modelName || ''),
+    requestType: normalizeRequestType(requestType),
+    sourceLanguage: String(sourceLanguage || ''),
+    targetLanguage: String(targetLanguage || ''),
+    systemPrompt: String(systemPrompt || '')
+  });
+
+  return crypto.createHash('sha256').update(payload).digest('hex');
 }
 
 /**
@@ -477,12 +508,14 @@ async function checkQuality({
       result = {
         output: JSON.parse(extractJsonText(textResult.text)),
         latencyMs: textResult.latencyMs,
+        usage: textResult.usage || null,
         providerMetadata: textResult.providerMetadata || null
       };
     }
     return {
       output: result.output,
       latencyMs: result.latencyMs,
+      usage: result.usage || null,
       providerMetadata: result.providerMetadata || null,
       providerId: String(provider.id || ''),
       providerName: String(provider.name || ''),
@@ -538,7 +571,7 @@ async function translateSegment({
     }, { normalizeRequestType });
     const prompt = promptRequest.prompt;
     const renderedSystemPrompt = promptRequest.systemPrompt;
-    const promptCacheKey = createPromptCacheKey({
+    const localPromptCacheKey = createPromptCacheKey({
       provider,
       modelName,
       requestType,
@@ -547,9 +580,17 @@ async function translateSegment({
       systemPrompt: renderedSystemPrompt,
       prompt
     });
+    const providerPromptCacheKey = requestOptions.promptCacheKey || createProviderPromptCacheKey({
+      provider,
+      modelName,
+      requestType,
+      sourceLanguage,
+      targetLanguage,
+      systemPrompt: renderedSystemPrompt
+    });
 
     if (requestOptions.localPromptCacheEnabled !== false && typeof requestOptions.readPromptCache === 'function') {
-      const cachedText = requestOptions.readPromptCache(promptCacheKey);
+      const cachedText = requestOptions.readPromptCache(localPromptCacheKey);
       if (cachedText) {
         let normalizedText = '';
         try {
@@ -561,7 +602,7 @@ async function translateSegment({
           text: normalizedText,
           latencyMs: 0,
           promptCache: {
-            key: promptCacheKey,
+            key: localPromptCacheKey,
             layer: 'local',
             hit: true
           }
@@ -582,17 +623,19 @@ async function translateSegment({
         description: 'A stable translation result keyed by index 0 for a single source segment.',
         requestOptions: {
           ...requestOptions,
-          promptCacheKey
+          promptCacheKey: providerPromptCacheKey
         }
       });
       const normalizedText = parseSingleTranslation(result.output, requestType);
       if (requestOptions.localPromptCacheEnabled !== false && typeof requestOptions.writePromptCache === 'function') {
-        requestOptions.writePromptCache(promptCacheKey, normalizedText);
+        requestOptions.writePromptCache(localPromptCacheKey, normalizedText);
       }
 
       return {
         text: normalizedText,
         latencyMs: result.latencyMs,
+        usage: result.usage || null,
+        providerMetadata: result.providerMetadata || null,
         requestMetadata: {
           mode: 'single',
           segmentIndexes: [0],
@@ -602,7 +645,7 @@ async function translateSegment({
           items: promptRequest.renderedSegment ? [promptRequest.renderedSegment] : []
         },
         promptCache: {
-          key: promptCacheKey,
+          key: requestOptions.providerPromptCacheEnabled === true ? providerPromptCacheKey : localPromptCacheKey,
           layer: requestOptions.providerPromptCacheEnabled === true ? 'provider' : 'none',
           hit: Number(result.providerMetadata?.cachedPromptTokens || 0) > 0
         }
@@ -622,7 +665,7 @@ async function translateSegment({
         timeoutMs,
         requestOptions: {
           ...requestOptions,
-          promptCacheKey
+          promptCacheKey: providerPromptCacheKey
         }
       });
       let normalizedText = '';
@@ -632,12 +675,14 @@ async function translateSegment({
         normalizedText = normalizeTranslatedText(result.text, requestType);
       }
       if (requestOptions.localPromptCacheEnabled !== false && typeof requestOptions.writePromptCache === 'function') {
-        requestOptions.writePromptCache(promptCacheKey, normalizedText);
+        requestOptions.writePromptCache(localPromptCacheKey, normalizedText);
       }
 
       return {
         text: normalizedText,
         latencyMs: result.latencyMs,
+        usage: result.usage || null,
+        providerMetadata: result.providerMetadata || null,
         requestMetadata: {
           mode: 'single',
           segmentIndexes: [0],
@@ -647,7 +692,7 @@ async function translateSegment({
           items: promptRequest.renderedSegment ? [promptRequest.renderedSegment] : []
         },
         promptCache: {
-          key: promptCacheKey,
+          key: requestOptions.providerPromptCacheEnabled === true ? providerPromptCacheKey : localPromptCacheKey,
           layer: requestOptions.providerPromptCacheEnabled === true ? 'provider' : 'none',
           hit: Number(result.providerMetadata?.cachedPromptTokens || 0) > 0
         }
@@ -792,7 +837,7 @@ async function translateBatch({
     }, { normalizeRequestType });
     const prompt = batchPrompt.prompt;
     const renderedSystemPrompt = batchPrompt.systemPrompt;
-    const promptCacheKey = createPromptCacheKey({
+    const localPromptCacheKey = createPromptCacheKey({
       provider,
       modelName,
       requestType,
@@ -801,15 +846,23 @@ async function translateBatch({
       systemPrompt: renderedSystemPrompt,
       prompt
     });
+    const providerPromptCacheKey = requestOptions.promptCacheKey || createProviderPromptCacheKey({
+      provider,
+      modelName,
+      requestType,
+      sourceLanguage,
+      targetLanguage,
+      systemPrompt: renderedSystemPrompt
+    });
 
     if (requestOptions.localPromptCacheEnabled !== false && typeof requestOptions.readPromptCache === 'function') {
-      const cachedText = requestOptions.readPromptCache(promptCacheKey);
+      const cachedText = requestOptions.readPromptCache(localPromptCacheKey);
       if (cachedText) {
         return {
           translations: parseBatchTranslations(cachedText, requestType, expectedIndexes),
           latencyMs: 0,
           promptCache: {
-            key: promptCacheKey,
+            key: localPromptCacheKey,
             layer: 'local',
             hit: true
           }
@@ -830,12 +883,12 @@ async function translateBatch({
         description: 'A stable batch translation result keyed by input indexes.',
         requestOptions: {
           ...requestOptions,
-          promptCacheKey
+          promptCacheKey: providerPromptCacheKey
         }
       });
       const translations = parseBatchTranslations(result.output, requestType, expectedIndexes);
       if (requestOptions.localPromptCacheEnabled !== false && typeof requestOptions.writePromptCache === 'function') {
-        requestOptions.writePromptCache(promptCacheKey, JSON.stringify({ translations }));
+        requestOptions.writePromptCache(localPromptCacheKey, JSON.stringify({ translations }));
       }
 
       /** @type {BatchRequestMetadata} */
@@ -856,8 +909,10 @@ async function translateBatch({
       return {
         translations,
         latencyMs: result.latencyMs,
+        usage: result.usage || null,
+        providerMetadata: result.providerMetadata || null,
         promptCache: {
-          key: promptCacheKey,
+          key: requestOptions.providerPromptCacheEnabled === true ? providerPromptCacheKey : localPromptCacheKey,
           layer: requestOptions.providerPromptCacheEnabled === true ? 'provider' : 'none',
           hit: Number(result.providerMetadata?.cachedPromptTokens || 0) > 0
         },
@@ -878,12 +933,12 @@ async function translateBatch({
         timeoutMs,
         requestOptions: {
           ...requestOptions,
-          promptCacheKey
+          promptCacheKey: providerPromptCacheKey
         }
       });
       const translations = parseBatchTranslations(result.text, requestType, expectedIndexes);
       if (requestOptions.localPromptCacheEnabled !== false && typeof requestOptions.writePromptCache === 'function') {
-        requestOptions.writePromptCache(promptCacheKey, JSON.stringify({ translations }));
+        requestOptions.writePromptCache(localPromptCacheKey, JSON.stringify({ translations }));
       }
 
       /** @type {BatchRequestMetadata} */
@@ -904,8 +959,10 @@ async function translateBatch({
       return {
         translations,
         latencyMs: result.latencyMs,
+        usage: result.usage || null,
+        providerMetadata: result.providerMetadata || null,
         promptCache: {
-          key: promptCacheKey,
+          key: requestOptions.providerPromptCacheEnabled === true ? providerPromptCacheKey : localPromptCacheKey,
           layer: requestOptions.providerPromptCacheEnabled === true ? 'provider' : 'none',
           hit: Number(result.providerMetadata?.cachedPromptTokens || 0) > 0
         },
@@ -926,6 +983,7 @@ async function translateBatch({
     normalizeThroughputMode,
     normalizeTranslatedText,
     createPromptCacheKey,
+    createProviderPromptCacheKey,
     sanitizeProvider,
     mapProviderError,
     validateProviderRequestInput,
@@ -957,6 +1015,7 @@ module.exports = {
   normalizeTranslatedText,
   parseBatchTranslations,
   createPromptCacheKey,
+  createProviderPromptCacheKey,
   sanitizeProvider,
   validateCompatibleRequestPath,
   validateProviderRequestInput,

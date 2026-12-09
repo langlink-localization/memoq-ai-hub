@@ -127,3 +127,21 @@ test('QA system prompts cannot move volatile segment content into the stable sys
     snapshot: { languages: {}, segment: { source: 'secret', target: '' }, context: {} }
   }), /cannot use/i);
 });
+
+test('QA prompt default strips empty glossary wrapper and renders non-empty terminology without brackets', () => {
+  const empty = renderQaPromptTemplate({
+    snapshot: { languages: { source: 'en', target: 'zh' }, segment: { source: 'Hi', target: '你好' }, context: {} },
+    terminology: []
+  });
+  assert.equal(empty.userPrompt.includes('Matched terminology:'), false);
+  assert.equal(empty.userPrompt.includes('['), false);
+  assert.equal(empty.userPrompt.includes(']'), false);
+
+  const filled = renderQaPromptTemplate({
+    snapshot: { languages: { source: 'en', target: 'zh' }, segment: { source: 'Hi', target: '你好' }, context: {} },
+    terminology: [{ entry: { sourceTerm: 'Hi', targetTerm: '你好' } }]
+  });
+  assert.match(filled.userPrompt, /Matched terminology:\nHi => 你好/);
+  assert.equal(filled.userPrompt.includes('['), false);
+  assert.equal(filled.userPrompt.includes(']'), false);
+});

@@ -257,23 +257,37 @@ function shouldFallbackFromStructuredError(error) {
 function buildStreamingRequest(client, requestPath, request) {
   const requestOptions = request?.requestOptions || {};
   if (requestPath === '/chat/completions') {
-    return client.chat.completions.create({
+    const completionPayload = /** @type {any} */ ({
       model: request.modelName,
       messages: createChatMessages(request.systemPrompt, request.prompt),
-      temperature: request.temperature,
-      max_tokens: request.maxOutputTokens,
       stream: true
-    }, requestOptions);
+    });
+    if (!isReasoningOrGpt5Model(request.modelName) && request.temperature !== undefined) {
+      completionPayload.temperature = request.temperature;
+    }
+    if (request.maxOutputTokens !== undefined) {
+      if (isReasoningOrGpt5Model(request.modelName)) {
+        completionPayload.max_completion_tokens = request.maxOutputTokens;
+      } else {
+        completionPayload.max_tokens = request.maxOutputTokens;
+      }
+    }
+    return client.chat.completions.create(completionPayload, requestOptions);
   }
 
-  return client.responses.create({
+  const responsePayload = /** @type {any} */ ({
     model: request.modelName,
     instructions: request.systemPrompt,
     input: request.prompt,
-    temperature: request.temperature,
-    max_output_tokens: request.maxOutputTokens,
     stream: true
-  }, requestOptions);
+  });
+  if (!isReasoningOrGpt5Model(request.modelName) && request.temperature !== undefined) {
+    responsePayload.temperature = request.temperature;
+  }
+  if (request.maxOutputTokens !== undefined) {
+    responsePayload.max_output_tokens = request.maxOutputTokens;
+  }
+  return client.responses.create(responsePayload, requestOptions);
 }
 
 /**
@@ -438,6 +452,16 @@ function buildPromptCacheRequestFields(provider, requestOptions = {}) {
 }
 
 /**
+ * @param {unknown} modelName
+ * @returns {boolean}
+ */
+function isReasoningOrGpt5Model(modelName) {
+  const normalized = String(modelName || '').trim().toLowerCase();
+  const bare = normalized.includes('/') ? normalized.slice(normalized.lastIndexOf('/') + 1) : normalized;
+  return bare.startsWith('gpt-5') || /^o[134]($|-)/.test(bare);
+}
+
+/**
  * @param {any} response
  * @returns {number}
  */
@@ -447,6 +471,51 @@ function getCachedPromptTokens(response) {
     || response?.usage?.input_tokens_details?.cached_tokens
     || 0
   );
+}
+
+/**
+ * @param {any} response
+ * @returns {{ inputTokens: number, outputTokens: number, totalTokens: number, cachedPromptTokens: number, reasoningTokens: number } | null}
+ */
+function extractTokenUsage(response) {
+  const usage = response?.usage;
+  if (!usage || typeof usage !== 'object') {
+    return null;
+  }
+  const inputTokens = Number(usage.prompt_tokens ?? usage.input_tokens ?? 0);
+  const outputTokens = Number(usage.completion_tokens ?? usage.output_tokens ?? 0);
+  const totalTokens = Number(usage.total_tokens ?? (inputTokens + outputTokens));
+  const cachedPromptTokens = getCachedPromptTokens(response);
+  const reasoningTokens = Number(
+    usage?.completion_tokens_details?.reasoning_tokens
+    ?? usage?.output_tokens_details?.reasoning_tokens
+    ?? 0
+  );
+  return {
+    inputTokens,
+    outputTokens,
+    totalTokens,
+    cachedPromptTokens,
+    reasoningTokens
+  };
+}
+
+/**
+ * @param {any} response
+ * @returns {Record<string, number>}
+ */
+function buildUsageMetadata(response) {
+  const usage = extractTokenUsage(response);
+  if (!usage) {
+    return {
+      cachedPromptTokens: 0,
+      inputTokens: 0,
+      outputTokens: 0,
+      totalTokens: 0,
+      reasoningTokens: 0
+    };
+  }
+  return usage;
 }
 
 /**
@@ -492,50 +561,64 @@ function createProviderTransport({ sdkLoader = loadSdkModules } = {}) {
     const promptCacheFields = buildPromptCacheRequestFields(sanitizedProvider, requestOptions);
 
     if (requestPath === '/chat/completions') {
+      const chatPayload = /** @type {any} */ ({
+        model: normalizedModelName,
+        messages: createChatMessages(systemPrompt, prompt),
+        ...promptCacheFields
+      });
+      if (!isReasoningOrGpt5Model(normalizedModelName) && temperature !== undefined) {
+        chatPayload.temperature = temperature;
+      }
+      if (maxOutputTokens !== undefined) {
+        if (isReasoningOrGpt5Model(normalizedModelName)) {
+          chatPayload.max_completion_tokens = maxOutputTokens;
+        } else {
+          chatPayload.max_tokens = maxOutputTokens;
+        }
+      }
       const completion = await withAbortableTimeout(async ({ requestOptions }) => {
         try {
-          return await client.chat.completions.create({
-            model: normalizedModelName,
-            messages: createChatMessages(systemPrompt, prompt),
-            temperature,
-            max_tokens: maxOutputTokens,
-            ...promptCacheFields
-          }, requestOptions);
+          return await client.chat.completions.create(chatPayload, requestOptions);
         } catch (/** @type {any} */ error) {
           throw attachRetryAfter(error, error?.headers || error?.response?.headers);
         }
       }, timeoutMs, signal);
 
+      const usage = extractTokenUsage(completion);
       return {
         text: extractChatText(completion),
         latencyMs: Date.now() - startedAt,
-        providerMetadata: {
-          cachedPromptTokens: getCachedPromptTokens(completion)
-        }
+        usage,
+        providerMetadata: buildUsageMetadata(completion)
       };
     }
 
+    const responsePayload = /** @type {any} */ ({
+      model: normalizedModelName,
+      instructions: systemPrompt,
+      input: prompt,
+      ...promptCacheFields
+    });
+    if (!isReasoningOrGpt5Model(normalizedModelName) && temperature !== undefined) {
+      responsePayload.temperature = temperature;
+    }
+    if (maxOutputTokens !== undefined) {
+      responsePayload.max_output_tokens = maxOutputTokens;
+    }
     const response = await withAbortableTimeout(async ({ requestOptions }) => {
       try {
-        return await client.responses.create({
-          model: normalizedModelName,
-          instructions: systemPrompt,
-          input: prompt,
-          temperature,
-          max_output_tokens: maxOutputTokens,
-          ...promptCacheFields
-        }, requestOptions);
+        return await client.responses.create(responsePayload, requestOptions);
       } catch (/** @type {any} */ error) {
         throw attachRetryAfter(error, error?.headers || error?.response?.headers);
       }
     }, timeoutMs, signal);
 
+    const usage = extractTokenUsage(response);
     return {
       text: extractResponseText(response),
       latencyMs: Date.now() - startedAt,
-      providerMetadata: {
-        cachedPromptTokens: getCachedPromptTokens(response)
-      }
+      usage,
+      providerMetadata: buildUsageMetadata(response)
     };
   }
 
@@ -598,13 +681,13 @@ function createProviderTransport({ sdkLoader = loadSdkModules } = {}) {
             }
           }, timeoutMs, signal);
 
+          const usage = extractTokenUsage(completion);
           return {
             output: JSON.parse(extractJsonText(extractChatText(completion))),
             latencyMs: Date.now() - startedAt,
             responseFormat,
-            providerMetadata: {
-              cachedPromptTokens: getCachedPromptTokens(completion)
-            }
+            usage,
+            providerMetadata: buildUsageMetadata(completion)
           };
         }
 
@@ -627,15 +710,15 @@ function createProviderTransport({ sdkLoader = loadSdkModules } = {}) {
           }
         }, timeoutMs, signal);
 
+        const usage = extractTokenUsage(response);
         return {
           output: responseFormat === 'json_schema' && response?.output_parsed
             ? response.output_parsed
             : JSON.parse(extractJsonText(extractResponseText(response))),
           latencyMs: Date.now() - startedAt,
           responseFormat,
-          providerMetadata: {
-            cachedPromptTokens: getCachedPromptTokens(response)
-          }
+          usage,
+          providerMetadata: buildUsageMetadata(response)
         };
       } catch (/** @type {any} */ error) {
         lastError = error;
@@ -705,8 +788,10 @@ module.exports = {
   createClient,
   createProviderTransport,
   createResponsesTextFormat,
+  extractTokenUsage,
   getCachedPromptTokens,
   getStructuredResponseFormatCandidates,
+  isReasoningOrGpt5Model,
   loadSdkModules,
   shouldFallbackFromStructuredCapabilityError,
   shouldFallbackFromStructuredError,
