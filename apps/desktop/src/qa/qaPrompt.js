@@ -21,9 +21,8 @@ const DEFAULT_QA_USER_PROMPT = [
   'Target segment:',
   '{{target-text}}',
   '',
-  '[Matched terminology:',
-  ']{{glossary-text}}[',
-  ']'
+  // Conditional [before]{{token}}[after] wrapper stripped when glossary-text is empty.
+  '[Matched terminology:\n]{{glossary-text}}[\n]'
 ].join('\n');
 
 /**
