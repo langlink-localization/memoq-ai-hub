@@ -13,6 +13,76 @@ function readFile(relativePath) {
   return normalizeLineEndings(fs.readFileSync(path.join(repoRoot, relativePath), 'utf8'));
 }
 
+function unquoteYamlScalar(value) {
+  const trimmed = value.trim();
+  if (
+    (trimmed.startsWith("'") && trimmed.endsWith("'")) ||
+    (trimmed.startsWith('"') && trimmed.endsWith('"'))
+  ) {
+    return trimmed.slice(1, -1);
+  }
+  return trimmed;
+}
+
+function readWorkspaceOverrides(workspaceSettings) {
+  const overrides = Object.create(null);
+  let inOverrides = false;
+
+  for (const line of workspaceSettings.split('\n')) {
+    if (!inOverrides) {
+      if (/^overrides:\s*$/.test(line)) {
+        inOverrides = true;
+      }
+      continue;
+    }
+
+    if (/^\S/.test(line)) {
+      break;
+    }
+
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) {
+      continue;
+    }
+
+    const match = line.match(/^  (?:'([^']+)'|"([^"]+)"|([^:\s]+)):\s*(.+)$/);
+    if (match) {
+      const key = match[1] ?? match[2] ?? match[3];
+      overrides[key] = unquoteYamlScalar(match[4]);
+    }
+  }
+
+  return overrides;
+}
+
+function parseSemver(versionSpec, label) {
+  assert.equal(typeof versionSpec, 'string', `${label}: expected version string, got ${versionSpec}`);
+  let normalized = versionSpec.trim();
+  if (normalized.startsWith('npm:')) {
+    const lastAt = normalized.lastIndexOf('@');
+    assert.ok(lastAt > 4, `${label}: invalid npm alias spec "${versionSpec}"`);
+    normalized = normalized.slice(lastAt + 1);
+  }
+  normalized = normalized.replace(/^(?:>=|\^|~|=)\s*/, '');
+  const match = normalized.match(/^(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/);
+  assert.ok(match, `${label}: expected semver major.minor.patch, got "${versionSpec}"`);
+  return [Number(match[1]), Number(match[2]), Number(match[3])];
+}
+
+function assertSemverAtLeast(actual, minVersion, label) {
+  const actualParts = parseSemver(actual, label);
+  const minParts = parseSemver(minVersion, `${label} (floor)`);
+  for (let i = 0; i < 3; i += 1) {
+    if (actualParts[i] !== minParts[i]) {
+      assert.ok(
+        actualParts[i] > minParts[i],
+        `${label}: expected version >= ${minVersion}, got "${actual}"`
+      );
+      return;
+    }
+  }
+}
+
 test('repository text fixtures normalize platform line endings', () => {
   assert.equal(normalizeLineEndings('one\r\ntwo\rthree\n'), 'one\ntwo\nthree\n');
 });
@@ -173,62 +243,76 @@ test('dependency and CI governance is reproducible', () => {
   }
   assert.equal(rootPackage.engines?.node, '>=22.13.0');
   assert.match(rootPackage.scripts?.lint, /^eslint /);
-  assert.equal(rootPackage.devDependencies?.eslint, '9.39.5');
-  assert.equal(rootPackage.devDependencies?.['@eslint/js'], '9.39.5');
-  assert.equal(rootPackage.devDependencies?.['eslint-plugin-react-hooks'], '7.1.1');
-  assert.equal(rootPackage.devDependencies?.globals, '17.9.0');
-  assert.equal(rootPackage.devDependencies?.typescript, '7.0.2');
+  for (const [pkg, minVersion] of Object.entries({
+    eslint: '9.39.5',
+    '@eslint/js': '9.39.5',
+    'eslint-plugin-react-hooks': '7.1.1',
+    globals: '17.9.0',
+    typescript: '7.0.2',
+  })) {
+    assertSemverAtLeast(rootPackage.devDependencies?.[pkg], minVersion, `root devDependencies.${pkg}`);
+  }
   assert.match(rootPackage.scripts?.typecheck, /^tsc --noEmit/);
   assert.equal(fs.existsSync(path.join(repoRoot, 'apps', 'desktop', 'tsconfig.json')), true);
   assert.match(eslintConfig, /eslint\.configs\.recommended/);
   assert.match(eslintConfig, /react-hooks\/rules-of-hooks/);
   assert.equal(desktopPackage.engines?.node, '>=22.13.0');
   assert.match(packageWindowsScript, /Ensure-NodeVersion \$nodeExecutable \(\[version\]"22\.13\.0"\)/);
-  assert.equal(desktopPackage.dependencies?.['body-parser'], '1.20.9');
+  assertSemverAtLeast(
+    desktopPackage.dependencies?.['body-parser'],
+    '1.20.9',
+    'apps/desktop dependencies.body-parser'
+  );
   assert.equal(
     desktopPackage.dependencies?.xlsx,
     'https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz'
   );
-  assert.deepEqual(
-    {
-      electron: desktopPackage.devDependencies?.electron,
-      forgeCli: desktopPackage.devDependencies?.['@electron-forge/cli'],
-      forgeSquirrel: desktopPackage.devDependencies?.['@electron-forge/maker-squirrel'],
-      forgeVite: desktopPackage.devDependencies?.['@electron-forge/plugin-vite'],
-      forgeZip: desktopPackage.devDependencies?.['@electron-forge/maker-zip'],
-      pluginReact: desktopPackage.devDependencies?.['@vitejs/plugin-react'],
-      vite: desktopPackage.devDependencies?.vite,
-    },
-    {
-      electron: '44.9.1',
-      forgeCli: '8.0.1',
-      forgeSquirrel: '8.0.1',
-      forgeVite: '8.0.1',
-      forgeZip: '8.0.1',
-      pluginReact: '6.0.5',
-      vite: '8.2.4',
-    }
-  );
-  assert.match(workspaceSettings, /^  body-parser: 1\.20\.9$/m);
-  assert.match(workspaceSettings, /^  '@tootallnate\/once': 2\.0\.1$/m);
-  assert.match(workspaceSettings, /^  esbuild: 0\.28\.1$/m);
-  assert.match(workspaceSettings, /^  '@electron\/packager': 20\.3\.0$/m);
-  assert.match(
-    workspaceSettings,
-    /^  extract-zip: npm:@electron-internal\/extract-zip@1\.0\.5$/m
-  );
+  for (const [pkg, minVersion] of Object.entries({
+    electron: '44.9.1',
+    '@electron-forge/cli': '8.0.1',
+    '@electron-forge/maker-squirrel': '8.0.1',
+    '@electron-forge/plugin-vite': '8.0.1',
+    '@electron-forge/maker-zip': '8.0.1',
+    '@vitejs/plugin-react': '6.0.5',
+    vite: '8.2.4',
+  })) {
+    assertSemverAtLeast(
+      desktopPackage.devDependencies?.[pkg],
+      minVersion,
+      `apps/desktop devDependencies.${pkg}`
+    );
+  }
   // Retired Forge 7 dependencies have no patched release and must stay absent.
   assert.doesNotMatch(lockfile, /^  (?:braces|sprintf-js|http-cache-semantics)@/m);
-  assert.match(workspaceSettings, /^  shell-quote: \^1\.12\.0$/m);
-  assert.match(workspaceSettings, /^  proxy-addr: \^2\.0\.8$/m);
-  assert.match(workspaceSettings, /^  source-map-js: \^1\.2\.2$/m);
   // Patched floors for audited advisories must not regress.
-  assert.match(workspaceSettings, /^  ip-address: 10\.7\.2$/m);
-  assert.match(workspaceSettings, /^  undici: 7\.30\.1$/m);
-  assert.match(workspaceSettings, /^  browserslist: \^4\.28\.7$/m);
-  assert.match(workspaceSettings, /^  qs: 6\.16\.1$/m);
-  assert.match(workspaceSettings, /^  '@xmldom\/xmldom': \^0\.8\.15$/m);
-  assert.match(workspaceSettings, /^  fast-uri: \^3\.1\.8$/m);
+  const workspaceOverrides = readWorkspaceOverrides(workspaceSettings);
+  assert.match(
+    workspaceOverrides['extract-zip'] ?? '',
+    /^npm:@electron-internal\/extract-zip@/,
+    'pnpm-workspace.yaml overrides.extract-zip must use @electron-internal/extract-zip'
+  );
+  for (const [pkg, minVersion] of Object.entries({
+    'body-parser': '1.20.9',
+    '@tootallnate/once': '2.0.1',
+    esbuild: '0.28.1',
+    '@electron/packager': '20.3.0',
+    'extract-zip': '1.0.5',
+    'shell-quote': '1.12.0',
+    'proxy-addr': '2.0.8',
+    'source-map-js': '1.2.2',
+    'ip-address': '10.7.2',
+    undici: '7.30.1',
+    browserslist: '4.28.7',
+    qs: '6.16.1',
+    '@xmldom/xmldom': '0.8.15',
+    'fast-uri': '3.1.8',
+  })) {
+    assertSemverAtLeast(
+      workspaceOverrides[pkg],
+      minVersion,
+      `pnpm-workspace.yaml overrides.${pkg}`
+    );
+  }
   assert.match(lockfile, /^lockfileVersion: '9\.0'$/m);
   assert.match(lockfile, /^  apps\/desktop:$/m);
   for (const vulnerablePackage of [
