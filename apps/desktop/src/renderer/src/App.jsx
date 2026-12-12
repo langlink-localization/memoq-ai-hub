@@ -5,7 +5,6 @@ import {
   App as AntdApp,
   Button,
   Col,
-  Layout,
   Menu,
   Row,
   Skeleton,
@@ -104,7 +103,7 @@ import { requestEditorDeparture } from './editorNavigation.mjs';
 import PageErrorBoundary from './components/PageErrorBoundary.jsx';
 import AssetPreviewDrawer from './components/AssetPreviewDrawer.jsx';
 import NavigationConfirmModal from './components/NavigationConfirmModal.jsx';
-import { AppHeader, AppNavigation } from './components/AppShellChrome.jsx';
+import { AppShell } from './components/AppShellChrome.jsx';
 import { useRequestLifecycle } from './hooks/useRequestLifecycle.mjs';
 import { useProfileController } from './hooks/useProfileController.mjs';
 import { useProviderController } from './hooks/useProviderController.mjs';
@@ -118,7 +117,6 @@ const MappingRulesPage = lazy(() => import('./pages/mapping/MappingRulesPage.jsx
 const LogsPage = lazy(() => import('./pages/logs/LogsPage.jsx'));
 const QualityPage = lazy(() => import('./pages/quality/QualityPage.jsx'));
 
-const { Content } = Layout;
 const { Text, Title } = Typography;
 const CONNECTION_SENSITIVE_PROVIDER_FIELDS = new Set(['apiKey', 'baseUrl', 'requestPath', 'type']);
 const WIDE_SIDE_DRAWER_WIDTH = 'min(920px, calc(100vw - 32px))';
@@ -263,6 +261,12 @@ export default function App() {
   const hasUnsavedDrafts = assetEditorDirty || assetEditorSaving || savingProvider || savingProfile || mappingEditorDirty || mappingEditorSaving || Object.values(providerDraftsById).some((entry) => entry?.isNew || entry?.dirtyFields?.length)
     || Object.values(profileDraftsById).some((entry) => entry?.isNew || entry?.dirtyFields?.length);
   const shellNavigationMode = getShellNavigationMode(viewportWidth);
+
+  // Document metadata follows the active page and language (WCAG 2.4.2 / 3.1.1).
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    document.title = `${t(`nav.${activePage}`)} · ${t('app.title')}`;
+  }, [activePage, locale, t]);
 
   function beginPendingOperation(key, setPending, pendingValue = true) {
     const endOperation = pendingOperationsRef.current.begin(key);
@@ -770,232 +774,224 @@ export default function App() {
   }
 
   return (
-    <Layout className="app-shell">
-      <a className="app-skip-link" href="#main-content">{t('navigation.skipToContent')}</a>
-      <AppNavigation
+    <>
+      <AppShell
         shellNavigationMode={shellNavigationMode}
         navCollapsed={navCollapsed}
-        onToggleCollapsed={() => setNavCollapsed((current) => !current)}
+        onCollapsedChange={setNavCollapsed}
         activePage={activePage}
         mobileNavOpen={mobileNavOpen}
-        onCloseMobileNav={() => setMobileNavOpen(false)}
+        onMobileNavOpenChange={setMobileNavOpen}
         navItems={navItems}
         requestPageNavigation={requestPageNavigation}
-      />
-      <Layout>
-        <AppHeader
-          shellNavigationMode={shellNavigationMode}
-          onOpenMobileNav={() => setMobileNavOpen(true)}
-          locale={locale}
-          setLocale={setLocale}
-          refreshing={refreshing}
-          onRefresh={() => refresh(historyFilters, { trackPending: true })}
-          startupStatus={state?.startup?.status}
-          initialState={state}
+        locale={locale}
+        setLocale={setLocale}
+        refreshing={refreshing}
+        onRefresh={() => refresh(historyFilters, { trackPending: true })}
+        startupStatus={state?.startup?.status}
+        initialState={state}
+      >
+        <PageHeaderBlock
+          title={navPageItems.find((item) => item.key === activePage)?.title || t('nav.dashboard')}
+          description={pageDescriptions[activePage] || pageDescriptions.dashboard}
         />
-        <Content className="content-wrap" id="main-content" role="main" tabIndex={-1}>
-          <PageHeaderBlock
-            title={navPageItems.find((item) => item.key === activePage)?.title || t('nav.dashboard')}
-            description={pageDescriptions[activePage] || pageDescriptions.dashboard}
+        {error && (
+          <Alert
+            type="error"
+            showIcon
+            closable={{ onClose: () => setError('') }}
+            title={error}
+            className="app-error-alert"
           />
-          {error && (
-            <Alert
-              type="error"
-              showIcon
-              closable={{ onClose: () => setError('') }}
-              title={error}
-              className="app-error-alert"
-            />
-          )}
+        )}
 
-          <PageErrorBoundary key={activePage} t={t}>
-          <Suspense fallback={<Skeleton active={token.motion !== false} paragraph={{ rows: 10 }} className="app-page-loading" />}>
-          {activePage === 'dashboard' && (
-            <DashboardPage
-              api={api}
-              initialState={state}
-              installDraft={dashboard.installDraft}
-              installDraftDirty={dashboard.installDraftDirty}
-              checkingUpdates={dashboard.checkingUpdates}
-              installing={dashboard.installing}
-              handshaking={dashboard.handshaking}
-              updateActionLoading={dashboard.updateActionLoading}
-              checkForUpdates={dashboard.checkForUpdates}
-              chooseInstallDirectory={dashboard.chooseInstallDirectory}
-              confirmInstallIntegration={dashboard.confirmInstallIntegration}
-              confirmLaunchDownloadedInstallerUpdate={dashboard.confirmLaunchDownloadedInstallerUpdate}
-              confirmApplyPortableUpdate={dashboard.confirmApplyPortableUpdate}
-              downloadInstallerUpdate={dashboard.downloadInstallerUpdate}
-              downloadPortableUpdateNow={dashboard.downloadPortableUpdateNow}
-              handleChecklistAction={handleChecklistAction}
-              cancelUpdateDownload={dashboard.cancelUpdateDownload}
-              openPortableDownloadPage={dashboard.openPortableDownloadPage}
-              openUpdateReleaseNotes={dashboard.openUpdateReleaseNotes}
-              preparePortableUpdateNow={dashboard.preparePortableUpdateNow}
-              runUpdateAction={dashboard.runUpdateAction}
-              setInstallDraft={dashboard.setInstallDraft}
-              setInstallDraftDirty={dashboard.setInstallDraftDirty}
-              testHandshake={dashboard.testHandshake}
-              t={t}
-            />
-          )}
+        <PageErrorBoundary key={activePage} t={t}>
+        <Suspense fallback={<Skeleton active={token.motion !== false} paragraph={{ rows: 10 }} className="app-page-loading" />}>
+        {activePage === 'dashboard' && (
+          <DashboardPage
+            api={api}
+            initialState={state}
+            installDraft={dashboard.installDraft}
+            installDraftDirty={dashboard.installDraftDirty}
+            checkingUpdates={dashboard.checkingUpdates}
+            installing={dashboard.installing}
+            handshaking={dashboard.handshaking}
+            updateActionLoading={dashboard.updateActionLoading}
+            checkForUpdates={dashboard.checkForUpdates}
+            chooseInstallDirectory={dashboard.chooseInstallDirectory}
+            confirmInstallIntegration={dashboard.confirmInstallIntegration}
+            confirmLaunchDownloadedInstallerUpdate={dashboard.confirmLaunchDownloadedInstallerUpdate}
+            confirmApplyPortableUpdate={dashboard.confirmApplyPortableUpdate}
+            downloadInstallerUpdate={dashboard.downloadInstallerUpdate}
+            downloadPortableUpdateNow={dashboard.downloadPortableUpdateNow}
+            handleChecklistAction={handleChecklistAction}
+            cancelUpdateDownload={dashboard.cancelUpdateDownload}
+            openPortableDownloadPage={dashboard.openPortableDownloadPage}
+            openUpdateReleaseNotes={dashboard.openUpdateReleaseNotes}
+            preparePortableUpdateNow={dashboard.preparePortableUpdateNow}
+            runUpdateAction={dashboard.runUpdateAction}
+            setInstallDraft={dashboard.setInstallDraft}
+            setInstallDraftDirty={dashboard.setInstallDraftDirty}
+            testHandshake={dashboard.testHandshake}
+            t={t}
+          />
+        )}
 
-          {activePage === 'builder' && (
-            <BuilderPage
-              profileItems={profileItems}
-              defaultProfileId={defaultProfileId}
-              currentProfile={currentProfile}
-              providers={providerItems}
-              assets={assets}
-              isDirty={currentProfileDirty}
-              onSelectProfile={selectProfile}
-              onCreateBlankProfile={createEmptyProfile}
-              onCreatePresetProfile={createNewProfile}
-              creatingProfileKind={creatingProfileKind}
-              onChangeProfile={patchCurrentProfile}
-              onSaveProfile={saveCurrentProfile}
-              onSetDefaultProfile={setCurrentProfileAsDefault}
-              onBypassTranslationCacheOnce={bypassTranslationCacheForCurrentProfileOnce}
-              onClearTranslationCache={confirmClearTranslationCache}
-              translationCacheBypassPending={currentProfileTranslationCacheBypassPending}
-              onDiscardProfile={confirmDiscardCurrentProfileChanges}
-              onDuplicateProfile={duplicateCurrentProfile}
-              savingProfile={savingProfile}
-              duplicatingProfile={duplicatingProfile}
-              onDeleteProfile={confirmDeleteProfile}
-            />
-          )}
+        {activePage === 'builder' && (
+          <BuilderPage
+            profileItems={profileItems}
+            defaultProfileId={defaultProfileId}
+            currentProfile={currentProfile}
+            providers={providerItems}
+            assets={assets}
+            isDirty={currentProfileDirty}
+            onSelectProfile={selectProfile}
+            onCreateBlankProfile={createEmptyProfile}
+            onCreatePresetProfile={createNewProfile}
+            creatingProfileKind={creatingProfileKind}
+            onChangeProfile={patchCurrentProfile}
+            onSaveProfile={saveCurrentProfile}
+            onSetDefaultProfile={setCurrentProfileAsDefault}
+            onBypassTranslationCacheOnce={bypassTranslationCacheForCurrentProfileOnce}
+            onClearTranslationCache={confirmClearTranslationCache}
+            translationCacheBypassPending={currentProfileTranslationCacheBypassPending}
+            onDiscardProfile={confirmDiscardCurrentProfileChanges}
+            onDuplicateProfile={duplicateCurrentProfile}
+            savingProfile={savingProfile}
+            duplicatingProfile={duplicatingProfile}
+            onDeleteProfile={confirmDeleteProfile}
+          />
+        )}
 
-          {activePage === 'assets' && (
-            <AssetsPage
-              profileItems={state?.contextBuilder?.profiles || []}
-              onSaveAsset={saveAssetDetails}
-              onDirtyChange={setAssetEditorDirty}
-              onBusyChange={setAssetEditorSaving}
-              bindingsBlocked={savingProfile || Object.values(profileDraftsById).some((entry) => entry?.isNew || entry?.dirtyFields?.length)}
-              assets={assets}
-              assetImportRules={assetImportRules}
-              importingAssetType={importingAssetType}
-              onImportAsset={importAsset}
-              onDeleteAsset={confirmDeleteAsset}
-              onPreviewAsset={assetPreview.openAssetPreview}
-            />
-          )}
+        {activePage === 'assets' && (
+          <AssetsPage
+            profileItems={state?.contextBuilder?.profiles || []}
+            onSaveAsset={saveAssetDetails}
+            onDirtyChange={setAssetEditorDirty}
+            onBusyChange={setAssetEditorSaving}
+            bindingsBlocked={savingProfile || Object.values(profileDraftsById).some((entry) => entry?.isNew || entry?.dirtyFields?.length)}
+            assets={assets}
+            assetImportRules={assetImportRules}
+            importingAssetType={importingAssetType}
+            onImportAsset={importAsset}
+            onDeleteAsset={confirmDeleteAsset}
+            onPreviewAsset={assetPreview.openAssetPreview}
+          />
+        )}
 
-          {activePage === 'mapping' && (
-            <MappingRulesPage
-              api={api}
-              onDirtyChange={setMappingEditorDirty}
-              onBusyChange={setMappingEditorSaving}
-              rules={state?.memoqMetadataMapping?.rules || []}
-              profiles={state?.contextBuilder?.profiles || []}
-              defaultProfileId={defaultProfileId}
-              onRefresh={() => refresh()}
-            />
-          )}
+        {activePage === 'mapping' && (
+          <MappingRulesPage
+            api={api}
+            onDirtyChange={setMappingEditorDirty}
+            onBusyChange={setMappingEditorSaving}
+            rules={state?.memoqMetadataMapping?.rules || []}
+            profiles={state?.contextBuilder?.profiles || []}
+            defaultProfileId={defaultProfileId}
+            onRefresh={() => refresh()}
+          />
+        )}
 
-          {activePage === 'providers' && (
-            <ProvidersPage
-              providerItems={providerItems}
-              filteredProviders={filteredProviders}
-              groupedProviders={groupedProviders}
-              currentProvider={currentProvider}
-              providerSearch={providerSearch}
-              providerModelSelection={providerModelSelection}
-              providerModelManagerOpen={providerModelManagerOpen}
-              providerModelSearch={providerModelSearch}
-              filteredCurrentProviderModelCatalog={filteredCurrentProviderModelCatalog}
-              currentProviderConnectionMeta={currentProviderConnectionMeta}
-              currentProviderConnectionSnapshot={currentProviderConnectionSnapshot}
-              currentProviderConnectionStatus={currentProviderConnectionStatus}
-              currentProviderHasPreviousTest={currentProviderHasPreviousTest}
-              currentProviderTestMessage={currentProviderTestMessage}
-              isDirty={currentProviderDirty}
-              savingProvider={savingProvider}
-              testingProvider={testingProvider}
-              discoveringProviderModels={discoveringProviderModels}
-              onCreateProvider={createProvider}
-              onSelectProvider={selectProvider}
-              onProviderSearchChange={setProviderSearch}
-              onPatchProvider={patchCurrentProvider}
-              onDiscardProviderChanges={confirmDiscardCurrentProviderChanges}
-              onDeleteProvider={confirmDeleteProvider}
-              onSaveProvider={saveCurrentProvider}
-              onTestProvider={testProvider}
-              onOpenProviderModelManager={() => setProviderModelManagerOpen(true)}
-              onCloseProviderModelManager={() => setProviderModelManagerOpen(false)}
-              onProviderModelSearchChange={setProviderModelSearch}
-              onDiscoverProviderModels={discoverProviderModels}
-              onAddModelToCurrentProvider={addModelToCurrentProvider}
-              onRemoveModelFromCurrentProvider={(existingModel) => removeModelsFromCurrentProvider([existingModel.id])}
-              onProviderModelSelectionChange={setProviderModelSelection}
-              onConfirmBulkDeleteModels={confirmBulkDeleteModels}
-              onPatchModel={patchCurrentModel}
-              onSetCurrentProviderDefaultModel={setCurrentProviderDefaultModel}
-              onConfirmDeleteModel={confirmDeleteModel}
-              insightFocus={providerInsightFocus}
-              focusedModelName={providerInsightFocus?.model || ''}
-              onBackToHistory={returnFromProviderInsightFocus}
-              onClearInsightFocus={() => setProviderInsightFocus(null)}
-            />
-          )}
+        {activePage === 'providers' && (
+          <ProvidersPage
+            providerItems={providerItems}
+            filteredProviders={filteredProviders}
+            groupedProviders={groupedProviders}
+            currentProvider={currentProvider}
+            providerSearch={providerSearch}
+            providerModelSelection={providerModelSelection}
+            providerModelManagerOpen={providerModelManagerOpen}
+            providerModelSearch={providerModelSearch}
+            filteredCurrentProviderModelCatalog={filteredCurrentProviderModelCatalog}
+            currentProviderConnectionMeta={currentProviderConnectionMeta}
+            currentProviderConnectionSnapshot={currentProviderConnectionSnapshot}
+            currentProviderConnectionStatus={currentProviderConnectionStatus}
+            currentProviderHasPreviousTest={currentProviderHasPreviousTest}
+            currentProviderTestMessage={currentProviderTestMessage}
+            isDirty={currentProviderDirty}
+            savingProvider={savingProvider}
+            testingProvider={testingProvider}
+            discoveringProviderModels={discoveringProviderModels}
+            onCreateProvider={createProvider}
+            onSelectProvider={selectProvider}
+            onProviderSearchChange={setProviderSearch}
+            onPatchProvider={patchCurrentProvider}
+            onDiscardProviderChanges={confirmDiscardCurrentProviderChanges}
+            onDeleteProvider={confirmDeleteProvider}
+            onSaveProvider={saveCurrentProvider}
+            onTestProvider={testProvider}
+            onOpenProviderModelManager={() => setProviderModelManagerOpen(true)}
+            onCloseProviderModelManager={() => setProviderModelManagerOpen(false)}
+            onProviderModelSearchChange={setProviderModelSearch}
+            onDiscoverProviderModels={discoverProviderModels}
+            onAddModelToCurrentProvider={addModelToCurrentProvider}
+            onRemoveModelFromCurrentProvider={(existingModel) => removeModelsFromCurrentProvider([existingModel.id])}
+            onProviderModelSelectionChange={setProviderModelSelection}
+            onConfirmBulkDeleteModels={confirmBulkDeleteModels}
+            onPatchModel={patchCurrentModel}
+            onSetCurrentProviderDefaultModel={setCurrentProviderDefaultModel}
+            onConfirmDeleteModel={confirmDeleteModel}
+            insightFocus={providerInsightFocus}
+            focusedModelName={providerInsightFocus?.model || ''}
+            onBackToHistory={returnFromProviderInsightFocus}
+            onClearInsightFocus={() => setProviderInsightFocus(null)}
+          />
+        )}
 
-          {activePage === 'logs' && (
-            <LogsPage
-              logState={logs.logState}
-              loading={logs.logLoading}
-              pruning={logs.logPruning}
-              onRefresh={logs.refreshLogs}
-              onOpenLogsDir={logs.openLogsDirectory}
-              onPruneLogs={logs.confirmPruneLogs}
-              onRevealFile={logs.revealLogFile}
-              onCopyDiagnostics={logs.copyLogDiagnostics}
-            />
-          )}
+        {activePage === 'logs' && (
+          <LogsPage
+            logState={logs.logState}
+            loading={logs.logLoading}
+            pruning={logs.logPruning}
+            onRefresh={logs.refreshLogs}
+            onOpenLogsDir={logs.openLogsDirectory}
+            onPruneLogs={logs.confirmPruneLogs}
+            onRevealFile={logs.revealLogFile}
+            onCopyDiagnostics={logs.copyLogDiagnostics}
+          />
+        )}
 
-          {activePage === 'history' && (
-            <HistoryPage
-              profiles={state?.contextBuilder?.profiles || []}
-              activeHistoryFilterTags={activeHistoryFilterTags}
-              applyHistoryFilters={historyFiltersController.applyHistoryFilters}
-              confirmDeleteCurrentHistoryEntry={confirmDeleteCurrentHistoryEntry}
-              confirmDeleteSelectedHistoryEntries={confirmDeleteSelectedHistoryEntries}
-              confirmHistoryDeletion={confirmHistoryDeletion}
-              currentHistoryListItem={currentHistoryListItem}
-              currentHistoryRecord={currentHistoryRecord}
-              deletingHistory={deletingHistory}
-              exportHistory={exportHistory}
-              exportingHistoryFormat={exportingHistoryFormat}
-              historyDetailError={historyDetailError}
-              historyDetailLoading={historyDetailLoading}
-              historyFilterDraft={historyFiltersController.historyFilterDraft}
-              historyFilterModelOptions={historyFilterModelOptions}
-              historyFilterProviderOptions={historyFilterProviderOptions}
-              historyFilters={historyFilters}
-              historyInsightFocus={historyFiltersController.historyInsightFocus}
-              historyInsights={historyInsights}
-              historyRefreshing={historyRefreshing}
-              onCloseHistoryDetail={closeHistoryDetail}
-              refreshHistory={historyFiltersController.refreshHistory}
-              resetHistoryFilters={historyFiltersController.resetHistoryFilters}
-              selectedHistoryId={selectedHistoryId}
-              selectedHistoryIds={selectedHistoryIds}
-              setHistoryInsightFocus={historyFiltersController.setHistoryInsightFocus}
-              setSelectedHistoryId={setSelectedHistoryId}
-              setSelectedHistoryIds={setSelectedHistoryIds}
-              t={t}
-              updateHistoryFilterDraftField={historyFiltersController.updateHistoryFilterDraftField}
-              visibleHistoryItems={visibleHistoryItems}
-            />
-          )}
+        {activePage === 'history' && (
+          <HistoryPage
+            profiles={state?.contextBuilder?.profiles || []}
+            activeHistoryFilterTags={activeHistoryFilterTags}
+            applyHistoryFilters={historyFiltersController.applyHistoryFilters}
+            confirmDeleteCurrentHistoryEntry={confirmDeleteCurrentHistoryEntry}
+            confirmDeleteSelectedHistoryEntries={confirmDeleteSelectedHistoryEntries}
+            confirmHistoryDeletion={confirmHistoryDeletion}
+            currentHistoryListItem={currentHistoryListItem}
+            currentHistoryRecord={currentHistoryRecord}
+            deletingHistory={deletingHistory}
+            exportHistory={exportHistory}
+            exportingHistoryFormat={exportingHistoryFormat}
+            historyDetailError={historyDetailError}
+            historyDetailLoading={historyDetailLoading}
+            historyFilterDraft={historyFiltersController.historyFilterDraft}
+            historyFilterModelOptions={historyFilterModelOptions}
+            historyFilterProviderOptions={historyFilterProviderOptions}
+            historyFilters={historyFilters}
+            historyInsightFocus={historyFiltersController.historyInsightFocus}
+            historyInsights={historyInsights}
+            historyRefreshing={historyRefreshing}
+            onCloseHistoryDetail={closeHistoryDetail}
+            refreshHistory={historyFiltersController.refreshHistory}
+            resetHistoryFilters={historyFiltersController.resetHistoryFilters}
+            selectedHistoryId={selectedHistoryId}
+            selectedHistoryIds={selectedHistoryIds}
+            setHistoryInsightFocus={historyFiltersController.setHistoryInsightFocus}
+            setSelectedHistoryId={setSelectedHistoryId}
+            setSelectedHistoryIds={setSelectedHistoryIds}
+            t={t}
+            updateHistoryFilterDraftField={historyFiltersController.updateHistoryFilterDraftField}
+            visibleHistoryItems={visibleHistoryItems}
+          />
+        )}
 
-          {activePage === 'quality' && (
-            <QualityPage api={api} profiles={profileItems} providers={providerItems} promptPresets={state?.promptPresets || []} />
-          )}
-          </Suspense>
-          </PageErrorBoundary>
-        </Content>
-      </Layout>
+        {activePage === 'quality' && (
+          <QualityPage api={api} profiles={profileItems} providers={providerItems} promptPresets={state?.promptPresets || []} />
+        )}
+        </Suspense>
+        </PageErrorBoundary>
+      </AppShell>
 
       <NavigationConfirmModal
         pendingNavigation={pendingNavigation}
@@ -1009,7 +1005,6 @@ export default function App() {
       />
 
       <AssetPreviewDrawer controller={assetPreview} />
-
-    </Layout>
+    </>
   );
 }

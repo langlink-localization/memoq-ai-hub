@@ -69,8 +69,8 @@ importers:
   apps/desktop:
     dependencies:
       '@langlink-tech/antd-kit':
-        specifier: file:vendor/langlink-tech-antd-kit-2.4.0-08d609a6.tgz
-        version: file:apps/desktop/vendor/langlink-tech-antd-kit-2.4.0-08d609a6.tgz(antd@6.7.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: file:vendor/langlink-tech-antd-kit-2.6.0-2135a5d5.tgz
+        version: file:apps/desktop/vendor/langlink-tech-antd-kit-2.6.0-2135a5d5.tgz(antd@6.7.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@langlink/l10n-qa-core':
         specifier: ^0.2.0
         version: 0.2.0
@@ -650,9 +650,9 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
-  '@langlink-tech/antd-kit@file:apps/desktop/vendor/langlink-tech-antd-kit-2.4.0-08d609a6.tgz':
-    resolution: {integrity: sha512-faWjOZ5MwtpUABIM7d0Ek3GtNJToEua+7rJNQG1nK98wzWad91GmYKVQW9znpqqZXC3torvk1WYUa/zgFDtyGQ==, tarball: file:apps/desktop/vendor/langlink-tech-antd-kit-2.4.0-08d609a6.tgz}
-    version: 2.4.0
+  '@langlink-tech/antd-kit@file:apps/desktop/vendor/langlink-tech-antd-kit-2.6.0-2135a5d5.tgz':
+    resolution: {integrity: sha512-5n0GK12GkDhOV1oACEHSuzacrz8jAZl1IJCKtDFLC9OPdBl2Y1m1hpshR00X6uDSfj4vr4sg/rbCA6iqI53rag==, tarball: file:apps/desktop/vendor/langlink-tech-antd-kit-2.6.0-2135a5d5.tgz}
+    version: 2.6.0
     engines: {node: ^22.0.0 || ^24.0.0}
     peerDependencies:
       antd: ^6.6.5
@@ -3314,7 +3314,7 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@langlink-tech/antd-kit@file:apps/desktop/vendor/langlink-tech-antd-kit-2.4.0-08d609a6.tgz(antd@6.7.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@langlink-tech/antd-kit@file:apps/desktop/vendor/langlink-tech-antd-kit-2.6.0-2135a5d5.tgz(antd@6.7.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       antd: 6.7.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       lucide-react: 1.49.0(react@19.3.1)

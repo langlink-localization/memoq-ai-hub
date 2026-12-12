@@ -107,6 +107,7 @@ const en = {
   },
   navigation: {
     skipToContent: 'Skip to main content',
+    sidebar: 'Sidebar',
     primary: 'Primary navigation',
     unsavedTitle: 'Unsaved changes',
     unsavedDescription: 'Save or discard the changes to “{{name}}” before leaving.',
