@@ -430,7 +430,7 @@ test('global responsive CSS covers wrapping, table overflow, shell header, and m
   const cssSource = readRendererSource('index.css');
 
   const chromeSource = readRendererSource('components/AppShellChrome.jsx');
-  assert.match(chromeSource, /className="app-header-bar"/);
+  assert.match(chromeSource, /<WorkbenchShell/);
   assert.match(chromeSource, /className="app-header-controls"/);
   assert.match(cssSource, /\*::before,\s*\n\*::after\s*\{/);
   assert.match(cssSource, /flex-wrap:\s*wrap/);
@@ -440,8 +440,9 @@ test('global responsive CSS covers wrapping, table overflow, shell header, and m
   assert.match(cssSource, /\.responsive-switch-line/);
   assert.match(cssSource, new RegExp(`@media \\(max-width: ${SHELL_BREAKPOINTS.expandedMin - 1}px\\)`));
   assert.match(cssSource, new RegExp(`@media \\(max-width: ${SHELL_BREAKPOINTS.drawerMax}px\\)`));
-  assert.match(chromeSource, /shellNavigationMode !== 'drawer' \? \(/);
-  assert.match(chromeSource, /className="app-nav-drawer"/);
+  assert.match(chromeSource, /renderNavigation=\{\(\{ collapsed, isMobile, closeDrawer \}\) =>/);
+  assert.match(chromeSource, /drawer: 'app-nav-drawer'/);
+  assert.match(chromeSource, /collapsed=\{compact \|\| navCollapsed\}/);
   assert.doesNotMatch(cssSource, /!important/);
   assert.match(cssSource, /\.asset-library-toolbar/);
   assert.match(cssSource, /\.provider-model-manager-toolbar/);

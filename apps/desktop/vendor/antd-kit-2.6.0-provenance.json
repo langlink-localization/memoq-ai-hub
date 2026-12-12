@@ -1,0 +1,11 @@
+{
+  "version": "2.6.0",
+  "sourceRepository": "https://github.com/langlink-tech/antd-kit",
+  "sourceCommit": "2135a5d5900917d7b651ae0f2e88c381eaa4d0c1",
+  "build": "Published by CI from merge commit 2135a5d5 (antd-kit#74)",
+  "sha256": "d9ddd72ad62030d54d8ce8f2e5c4e5fa20803a1e9bf01531a600882b53fcc771",
+  "integrity": "sha512-5n0GK12GkDhOV1oACEHSuzacrz8jAZl1IJCKtDFLC9OPdBl2Y1m1hpshR00X6uDSfj4vr4sg/rbCA6iqI53rag==",
+  "sourceReleaseEvidence": "https://github.com/langlink-tech/antd-kit/pull/74",
+  "registryDirectRead": "Registry tarball downloaded directly from npm.pkg.github.com (shasum 560be682a691d4224954eedb46288835cdafe452); sha512 and shasum match the registry metadata.",
+  "whyVendored": "This repository is in the langlink-localization organization and cannot read the langlink-tech package registry, so it keeps the published tarball. Every other host installs the same version from the registry."
+}

@@ -107,6 +107,7 @@ const zhCN = {
   },
   navigation: {
     skipToContent: '跳到主要内容',
+    sidebar: '侧边栏',
     primary: '主导航',
     unsavedTitle: '有未保存的更改',
     unsavedDescription: '离开前，请保存或丢弃“{{name}}”的更改。',

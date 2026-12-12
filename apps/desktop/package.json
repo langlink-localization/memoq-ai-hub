@@ -27,7 +27,7 @@
     "zip:win-unpacked": "powershell -ExecutionPolicy Bypass -File ..\\..\\tooling\\build\\zip-win-unpacked.ps1"
   },
   "dependencies": {
-    "@langlink-tech/antd-kit": "file:vendor/langlink-tech-antd-kit-2.4.0-08d609a6.tgz",
+    "@langlink-tech/antd-kit": "file:vendor/langlink-tech-antd-kit-2.6.0-2135a5d5.tgz",
     "@langlink/l10n-qa-core": "^0.2.0",
     "antd": "6.7.2",
     "body-parser": "2.4.0",

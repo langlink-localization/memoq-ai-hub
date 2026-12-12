@@ -1,122 +1,86 @@
-import { Button, Drawer, Layout, Menu, Select, Space, Tooltip, Typography } from 'antd';
-import { MenuIcon, RefreshIcon, SelectIcon, SidebarCollapseIcon, SidebarExpandIcon } from '@langlink-tech/antd-kit/icons';
+import { useEffect, useRef } from 'react';
+import { Button, Menu, Select, Space, Tooltip } from 'antd';
+import { RefreshIcon, SelectIcon } from '@langlink-tech/antd-kit/icons';
+import { WorkbenchShell } from '@langlink-tech/antd-kit/shell';
 import DashboardConnectionStatus from './DashboardConnectionStatus.jsx';
 import { useI18n } from '../i18n';
+import { getShellNavigationMode } from '../uiBehavior.mjs';
 
-const { Sider, Header } = Layout;
-const { Text } = Typography;
-
-// Primary navigation chrome: the collapsible desktop sidebar, the mobile nav
-// drawer, and the top header (product title, language switch, assistant and
-// refresh actions, connection status). Presentation only — navigation intents
-// and refresh behavior stay in the app shell.
-export function AppNavigation({
-  shellNavigationMode,
-  navCollapsed,
-  onToggleCollapsed,
-  activePage,
-  mobileNavOpen,
-  onCloseMobileNav,
-  navItems,
-  requestPageNavigation
-}) {
-  const { t } = useI18n();
-
-  return (
-    <>
-      {shellNavigationMode !== 'drawer' ? (
-        <Sider
-          className={`app-sider ${(shellNavigationMode === 'compact' || navCollapsed) ? 'app-sider-collapsed' : ''}`}
-          width={248}
-          collapsedWidth={80}
-          collapsed={shellNavigationMode === 'compact' || navCollapsed}
-          trigger={null}
-          theme="light"
-        >
-          <div className={`brand-block ${(shellNavigationMode === 'compact' || navCollapsed) ? 'brand-block-collapsed' : ''}`}>
-            <div className="brand-block-top">
-              {shellNavigationMode === 'expanded' && !navCollapsed ? <span /> : null}
-              {shellNavigationMode === 'expanded' ? (
-                <Tooltip title={navCollapsed ? t('common.expandSidebar') : t('common.collapseSidebar')}>
-                  <Button
-                    type="text"
-                    className="app-nav-toggle"
-                    icon={navCollapsed ? <SidebarExpandIcon /> : <SidebarCollapseIcon />}
-                    aria-label={navCollapsed ? t('common.expandSidebar') : t('common.collapseSidebar')}
-                    onClick={onToggleCollapsed}
-                  />
-                </Tooltip>
-              ) : null}
-            </div>
-          </div>
-          <nav aria-label={t('navigation.primary')}>
-            <Menu
-              className="app-nav-menu"
-              theme="light"
-              mode="inline"
-              inlineCollapsed={shellNavigationMode === 'compact' || navCollapsed}
-              selectedKeys={[activePage]}
-              items={navItems}
-              onClick={({ key }) => requestPageNavigation(key)}
-            />
-          </nav>
-        </Sider>
-      ) : null}
-      <Drawer
-        className="app-nav-drawer"
-        title={t('app.title')}
-        placement="left"
-        size="min(320px, calc(100vw - 32px))"
-        open={mobileNavOpen}
-        onClose={onCloseMobileNav}
-      >
-        <nav aria-label={t('navigation.primary')}>
-          <Menu
-            className="app-nav-menu"
-            theme="light"
-            mode="inline"
-            selectedKeys={[activePage]}
-            items={navItems}
-            onClick={({ key }) => {
-              onCloseMobileNav();
-              requestPageNavigation(key);
-            }}
-          />
-        </nav>
-      </Drawer>
-    </>
-  );
+// Primary navigation chrome on the shared LangLink WorkbenchShell: the full-width
+// 56px header (product title, language switch, assistant and refresh actions,
+// connection status), the collapsible 248/80px sidebar with its right-border
+// collapse trigger, the mobile nav drawer, the skip link and the main landmark.
+// Presentation only — navigation intents and refresh behavior stay in the app shell.
+// Menu items carry a native <a href>; the shell is state-routed, so activation is
+// handled by the menu click and the anchor is kept out of the tab order (the menu
+// item already owns keyboard focus).
+function preventAnchorNavigation(event) {
+  event.preventDefault();
 }
 
-export function AppHeader({
+export function toNavigationItems(items) {
+  return items.map((item) => {
+    if (item.children) {
+      return { ...item, children: toNavigationItems(item.children) };
+    }
+    if (!item.key) return item;
+    return {
+      ...item,
+      label: (
+        <a
+          href={`#${item.key}`}
+          tabIndex={-1}
+          draggable={false}
+          onClick={preventAnchorNavigation}
+          onAuxClick={preventAnchorNavigation}
+        >
+          {item.label}
+        </a>
+      )
+    };
+  });
+}
+
+export function AppShell({
   shellNavigationMode,
-  onOpenMobileNav,
+  navCollapsed,
+  onCollapsedChange,
+  activePage,
+  mobileNavOpen,
+  onMobileNavOpenChange,
+  navItems,
+  requestPageNavigation,
   locale,
   setLocale,
   refreshing,
   onRefresh,
   startupStatus,
-  initialState
+  initialState,
+  children
 }) {
   const { t } = useI18n();
   const api = window.memoqDesktop;
+  const compact = shellNavigationMode === 'compact';
+  const linkedNavItems = toNavigationItems(navItems);
+  const shellReadyRef = useRef(false);
+  useEffect(() => {
+    shellReadyRef.current = true;
+  }, []);
+
+  // Sider also reports its own responsive (breakpoint) collapses; only the
+  // trigger may change the persisted preference, and only in the expanded mode.
+  function handleCollapse(next) {
+    if (!shellReadyRef.current || getShellNavigationMode(globalThis.innerWidth) !== 'expanded') return;
+    onCollapsedChange(next);
+  }
 
   return (
-    <Header className="app-header">
-      <Space className="app-header-bar">
-        <Space className="app-header-title">
-          {shellNavigationMode === 'drawer' ? (
-            <Button
-              type="text"
-              className="app-mobile-nav-trigger"
-              icon={<MenuIcon />}
-              aria-label={t('common.openNavigation')}
-              onClick={onOpenMobileNav}
-            />
-          ) : null}
-          <Text strong className="app-header-product">{t('app.title')}</Text>
-        </Space>
-        <Space wrap className="app-header-controls">
+    <WorkbenchShell
+      className="app-shell"
+      classNames={{ sider: compact ? 'app-sider-compact' : undefined, drawer: 'app-nav-drawer' }}
+      brand={<h1 className="app-header-product">{t('app.title')}</h1>}
+      headerEnd={(
+        <Space className="app-header-controls">
           <Select
             aria-label={t('app.language')}
             size="small"
@@ -149,7 +113,38 @@ export function AppHeader({
           </Tooltip>
           <DashboardConnectionStatus initialState={initialState} t={t} />
         </Space>
-      </Space>
-    </Header>
+      )}
+      drawerTitle={t('app.title')}
+      collapsed={compact || navCollapsed}
+      onCollapse={handleCollapse}
+      drawerOpen={mobileNavOpen}
+      onDrawerOpenChange={onMobileNavOpenChange}
+      a11yLabels={{
+        skipToContent: t('navigation.skipToContent'),
+        openMenu: t('common.openNavigation'),
+        collapseSidebar: t('common.collapseSidebar'),
+        expandSidebar: t('common.expandSidebar'),
+        drawerLabel: t('navigation.primary'),
+        sidebarLabel: t('navigation.sidebar')
+      }}
+      renderNavigation={({ collapsed, isMobile, closeDrawer }) => (
+        <nav aria-label={t('navigation.primary')}>
+          <Menu
+            className="app-nav-menu"
+            theme="light"
+            mode="inline"
+            inlineCollapsed={collapsed}
+            selectedKeys={[activePage]}
+            items={linkedNavItems}
+            onClick={({ key }) => {
+              if (isMobile) closeDrawer();
+              requestPageNavigation(key);
+            }}
+          />
+        </nav>
+      )}
+    >
+      {children}
+    </WorkbenchShell>
   );
 }
