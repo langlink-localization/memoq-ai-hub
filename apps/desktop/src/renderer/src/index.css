@@ -9,13 +9,14 @@ body,
 #root {
   margin: 0;
   min-height: 100%;
+  color-scheme: light;
   background: var(--memoq-color-bg-layout);
   font-family: 'Segoe UI', 'PingFang SC', sans-serif;
   color: var(--memoq-color-text);
 }
 
 .app-initial-loading {
-  min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
   place-content: center;
   justify-items: center;
@@ -23,7 +24,7 @@ body,
 }
 
 .renderer-error-fallback {
-  min-height: 100vh;
+  min-height: 100dvh;
   background: var(--memoq-color-bg-layout);
 }
 
@@ -136,14 +137,14 @@ body,
 }
 
 .app-shell {
-  min-height: 100vh;
+  min-height: 100dvh;
 }
 
 .app-sider {
   position: sticky;
   top: 0;
   align-self: flex-start;
-  height: 100vh;
+  height: 100dvh;
   overflow-y: auto;
   transition: width var(--memoq-motion-duration-mid) ease;
   background: var(--memoq-color-bg-container);
@@ -530,7 +531,7 @@ body,
 }
 
 .provider-list {
-  max-height: calc(100vh - 230px);
+  max-height: calc(100dvh - 230px);
   overflow-y: auto;
   padding: 0;
 }
@@ -777,7 +778,7 @@ body,
 }
 
 .quality-float-card {
-  min-height: 100vh;
+  min-height: 100dvh;
   border: 0;
   border-radius: 0;
 }
@@ -792,7 +793,7 @@ body,
 
 .assistant-window {
   width: 100%;
-  min-height: 100vh;
+  min-height: 100dvh;
   padding: 16px;
 }
 
@@ -957,4 +958,117 @@ body,
 .asset-preview-details {
   width: min(760px, calc(100vw - 128px));
   max-width: 100%;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .app-header,
+  .app-sider,
+  .app-skip-link,
+  .dashboard-journey-step,
+  .install-path-preview,
+  .provider-advanced-collapse,
+  .history-advanced-filters,
+  .history-detail-disclosure,
+  .builder-tabs-summary,
+  .builder-advanced-collapse {
+    backdrop-filter: none;
+    background: var(--memoq-color-bg-container);
+  }
+
+  .page-card,
+  .dashboard-maintenance-collapse,
+  .header-brand-icon {
+    box-shadow: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .app-sider,
+  .app-header,
+  .page-card,
+  .dashboard-journey-step,
+  .dashboard-maintenance-collapse,
+  .install-path-preview,
+  .provider-advanced-collapse,
+  .history-advanced-filters,
+  .history-detail-disclosure,
+  .history-insights-panel,
+  .history-insight-stat,
+  .history-diagnostic-card,
+  .provider-model-manager-list,
+  .profile-toggle-card,
+  .builder-subcard,
+  .builder-tabs-summary,
+  .renderer-error-details {
+    border-color: color-mix(in oklab, currentColor 70%, transparent);
+  }
+
+  .side-panel-row:not(:last-child) {
+    border-bottom-color: color-mix(in oklab, currentColor 70%, transparent);
+  }
+
+  .side-panel-row-active,
+  .provider-list-item-active,
+  .provider-model-library-item-active {
+    outline: 2px solid var(--memoq-color-primary);
+    outline-offset: -2px;
+  }
+
+  .app-skip-link:focus-visible {
+    border-width: 2px;
+    outline: 2px solid var(--memoq-color-primary);
+    outline-offset: 2px;
+  }
+}
+
+@media (forced-colors: active) {
+  .app-sider,
+  .app-header,
+  .page-card,
+  .dashboard-journey-step,
+  .dashboard-maintenance-collapse,
+  .install-path-preview,
+  .history-insights-panel,
+  .history-insight-stat,
+  .provider-model-manager-list,
+  .profile-toggle-card,
+  .builder-subcard,
+  .builder-tabs-summary,
+  .renderer-error-details {
+    border-color: CanvasText;
+  }
+
+  .side-panel-row:not(:last-child) {
+    border-bottom-color: CanvasText;
+  }
+
+  .builder-step-badge {
+    border: 1px solid ButtonBorder;
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  .side-panel-row-active,
+  .provider-list-item-active,
+  .provider-model-library-item-active {
+    background: Highlight;
+    color: HighlightText;
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .side-panel-row:focus-visible,
+  .provider-list-item:focus-visible,
+  .history-interactive-row:focus-visible > td {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .app-skip-link:focus-visible {
+    background: Canvas;
+    color: CanvasText;
+    border-color: Highlight;
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
 }
