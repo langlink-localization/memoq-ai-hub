@@ -57,22 +57,11 @@ function NavigationControls({ mode, navCollapsed, onCollapsedChange }) {
       return () => toggle.removeEventListener('click', save);
     }
 
-    // The ProLayout mobile opener is a span. Keep the original keyboard entry,
-    // dialog name and focus return without rendering a second menu button.
+    // AppShell handles keyboard activation. The desktop app names the opener
+    // separately from the drawer and uses its id when a route changes.
     const opener = shell.querySelector('[data-testid="pro-layout-global-header"] > span[class*="-collapsed-button"]');
     if (!opener) return;
-    opener.tabIndex = 0;
-    opener.setAttribute('role', 'button');
     opener.setAttribute('aria-label', t('common.openNavigation'));
-    opener.setAttribute('aria-haspopup', 'dialog');
-    opener.setAttribute('aria-expanded', String(!collapsed));
-    function activate(event) {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        if (!event.repeat) opener.click();
-      }
-    }
-    opener.addEventListener('keydown', activate);
     function nameDrawer() {
       const drawer = shell.querySelector('#ll-app-shell-nav')?.closest('[role="dialog"]');
       if (!drawer) return false;
@@ -88,10 +77,7 @@ function NavigationControls({ mode, navCollapsed, onCollapsedChange }) {
     }
     if (collapsed && wasOpen.current) opener.focus();
     wasOpen.current = !collapsed;
-    return () => {
-      opener.removeEventListener('keydown', activate);
-      observer?.disconnect();
-    };
+    return () => observer?.disconnect();
   }, [collapsed, isMobile, mode, navCollapsed, onCollapsedChange, t]);
   return null;
 }

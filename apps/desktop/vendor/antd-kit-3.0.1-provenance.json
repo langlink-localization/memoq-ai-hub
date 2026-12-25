@@ -1,0 +1,11 @@
+{
+  "version": "3.0.1",
+  "sourceRepository": "https://github.com/langlink-tech/antd-kit",
+  "sourceCommit": "471e5667383bf7bdf67de2cfad2ed7c92e7d325c",
+  "build": "Repacked from 471e5667 (antd-kit#79) with pnpm 11.10.0 on Ubuntu. The archive matches the published artifact byte for byte.",
+  "sha256": "ebb5d6196b2d02e43f77d165b9b2e83062bfb908baa89330057c78ee2b51844e",
+  "integrity": "sha512-Y72mVVHX3wFasB2aXa1VVbtP8RmWanCHQAeNOfy7lOqNkk3R62j1yMYF5saoXr1c4H0M/JMfUBNV7Fv6oKM/Gw==",
+  "sourceReleaseEvidence": "https://github.com/langlink-tech/antd-kit/pull/79",
+  "registryDirectRead": "Compared with the published 71,073-byte registry archive. SHA-256 and SHA-512 match, including the compressed bytes.",
+  "whyVendored": "The desktop build cannot read the source registry from this repository. The checked-in archive lets the Windows and Linux builds install the same verified package."
+}

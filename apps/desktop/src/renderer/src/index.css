@@ -136,7 +136,7 @@ body,
   visibility: hidden;
 }
 
-.app-shell header > div > div:has([data-testid="ll-display-settings"]) {
+.app-shell [data-testid="pro-layout-global-header"] > div:has([data-testid="ll-display-settings"]) {
   display: contents;
 }
 
