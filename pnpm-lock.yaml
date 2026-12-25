@@ -128,7 +128,7 @@ importers:
         version: 1.62.1
       '@vitejs/plugin-react':
         specifier: 6.3.1
-        version: 6.3.1(vite@8.2.4(@types/node@25.5.0)(esbuild@0.28.1)(jiti@2.6.1))
+        version: 6.3.1(vite@8.2.6(@types/node@25.5.0)(esbuild@0.28.1)(jiti@2.6.1))
       axe-core:
         specifier: 4.12.1
         version: 4.12.1
@@ -152,7 +152,7 @@ importers:
         version: 19.3.1(react@19.3.1)
       vite:
         specifier: 8.2.4
-        version: 8.2.4(@types/node@25.5.0)(esbuild@0.28.1)(jiti@2.6.1)
+        version: 8.2.6(@types/node@25.5.0)(esbuild@0.28.1)(jiti@2.6.1)
 
 packages:
 
@@ -2831,8 +2831,8 @@ packages:
     resolution: {integrity: sha512-BNGbWLfd0eUPabhkXUVm0j8uuvREyTh5ovRa/dyow/BqAbZJyC+5fU+IzQOzmAKzYqYRAISoRhdQr3eIZ/PXqg==}
     engines: {node: '>= 0.8'}
 
-  vite@8.2.4:
-    resolution: {integrity: sha512-lfauXnrf2x0p+UoA+wXh0dgFWnUjCyG6Js95KBkgaCwUU9k0DAHI4W6Q0WCx+h+5g+Alce1y4Zi2QjjK0UvGBw==}
+  vite@8.2.6:
+    resolution: {integrity: sha512-+4YoQBpUCk8NeFrUV/sgmJA/5RFoj+IFkDazfvidLg/wrP8h1ujnCfg9+IS8TLPaP4O5BDPJehyi9mDSrrzezQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
     peerDependencies:
@@ -4234,10 +4234,10 @@ snapshots:
 
   '@umijs/route-utils@4.0.3': {}
 
-  '@vitejs/plugin-react@6.3.1(vite@8.2.4(@types/node@25.5.0)(esbuild@0.28.1)(jiti@2.6.1))':
+  '@vitejs/plugin-react@6.3.1(vite@8.2.6(@types/node@25.5.0)(esbuild@0.28.1)(jiti@2.6.1))':
     dependencies:
       '@rolldown/pluginutils': 1.1.2
-      vite: 8.2.4(@types/node@25.5.0)(esbuild@0.28.1)(jiti@2.6.1)
+      vite: 8.2.6(@types/node@25.5.0)(esbuild@0.28.1)(jiti@2.6.1)
 
   '@xmldom/xmldom@0.8.15': {}
 
@@ -5827,7 +5827,7 @@ snapshots:
 
   vary@1.1.2: {}
 
-  vite@8.2.4(@types/node@25.5.0)(esbuild@0.28.1)(jiti@2.6.1):
+  vite@8.2.6(@types/node@25.5.0)(esbuild@0.28.1)(jiti@2.6.1):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
