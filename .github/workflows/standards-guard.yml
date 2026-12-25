@@ -1,0 +1,34 @@
+name: Standards Guard
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+  push:
+    tags:
+      - "*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  standards-guard:
+    uses: langlink-tech/.github/.github/workflows/reusable-standards-guard.yml@4ffdd6ff0893c1d55268b1b55f4fc7f6ae36bd56 # standards-guard-v2
+    with:
+      enforce_pr_title: ${{ vars.ENFORCE_CONVENTIONAL_PR_TITLE == 'true' }}
+      check_contract_docs: true
+      allow_monorepo_tags: true
+      check_workflow_bot_safety: true
+
+  repo-conformance:
+    if: ${{ github.event_name == 'pull_request' }}
+    uses: langlink-tech/.github/.github/workflows/reusable-repo-conformance.yml@4ffdd6ff0893c1d55268b1b55f4fc7f6ae36bd56 # repo-conformance-v1
+    with:
+      max_agents_lines: 100
+      require_mise: true
+      require_fullstack_json: true
+      require_env_example: false
+      allow_template_override: false
