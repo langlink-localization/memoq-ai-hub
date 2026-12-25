@@ -2,7 +2,7 @@ export const APP_PAGE_KEYS = ['dashboard', 'providers', 'assets', 'builder', 'ma
 export const SHELL_STORAGE_KEY = 'memoq-ai-hub.shell';
 export const SHELL_BREAKPOINTS = Object.freeze({
   expandedMin: 1200,
-  drawerMax: 768
+  drawerBelow: 768
 });
 
 const CHECKLIST_PRESENTATION = {
@@ -107,7 +107,7 @@ export function getShellNavigationMode(viewportWidth) {
   if (!Number.isFinite(width) || width >= SHELL_BREAKPOINTS.expandedMin) {
     return 'expanded';
   }
-  return width <= SHELL_BREAKPOINTS.drawerMax ? 'drawer' : 'compact';
+  return width < SHELL_BREAKPOINTS.drawerBelow ? 'drawer' : 'compact';
 }
 
 export function createPendingOperationRegistry() {

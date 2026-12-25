@@ -78,13 +78,13 @@ test('shell state restores only valid pages and persists navigation preference',
 });
 
 test('shell navigation changes from persistent to compact to drawer by viewport width', () => {
-  assert.deepEqual(SHELL_BREAKPOINTS, { expandedMin: 1200, drawerMax: 768 });
+  assert.deepEqual(SHELL_BREAKPOINTS, { expandedMin: 1200, drawerBelow: 768 });
   assert.equal(getShellNavigationMode(1366), 'expanded');
   assert.equal(getShellNavigationMode(1200), 'expanded');
   assert.equal(getShellNavigationMode(1199), 'compact');
   assert.equal(getShellNavigationMode(1024), 'compact');
   assert.equal(getShellNavigationMode(769), 'compact');
-  assert.equal(getShellNavigationMode(768), 'drawer');
+  assert.equal(getShellNavigationMode(768), 'compact');
   assert.equal(getShellNavigationMode(767), 'drawer');
 });
 

@@ -168,8 +168,6 @@ export function useShellLifecycle({
   activePage,
   navCollapsed,
   setViewportWidth,
-  shellNavigationMode,
-  setMobileNavOpen,
   hasUnsavedDrafts
 }) {
   const pageScrollPositionsRef = useRef(initialShellState.pageScrollPositions || {});
@@ -218,10 +216,6 @@ export function useShellLifecycle({
     globalThis.addEventListener?.('resize', handleResize);
     return () => globalThis.removeEventListener?.('resize', handleResize);
   }, [setViewportWidth]);
-
-  useEffect(() => {
-    if (shellNavigationMode !== 'drawer') setMobileNavOpen(false);
-  }, [setMobileNavOpen, shellNavigationMode]);
 
   useEffect(() => {
     if (!hasUnsavedDrafts) return undefined;

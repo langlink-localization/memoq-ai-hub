@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { Alert, Button, Card, Col, Collapse, Descriptions, Input, Listy, Radio, Row, Select, Space, Tag, Typography } from 'antd';
+import { PageSection } from '@langlink-tech/antd-kit/page';
 import { EmptyState } from '@langlink-tech/antd-kit/feedback';
 import { DeploymentIcon } from '@langlink-tech/antd-kit/icons';
 import UpdateActions from './UpdateActions.jsx';
@@ -109,24 +110,20 @@ export default function DashboardPage({
   }, [installDraftDirty, setInstallDraft, state?.integration]);
 
   return (
-<Space orientation="vertical" size={16} className="app-block-space">
-              <Card
-                className="page-card dashboard-journey-card"
-                title={(
-                  <div className="dashboard-journey-heading">
-                    <Text strong>{t('dashboard.setupJourneyTitle')}</Text>
-                    <Text type="secondary">{t('dashboard.setupJourneyDescription')}</Text>
-                  </div>
-                )}
-                extra={(
-                  <Tag color={dashboardJourneyComplete ? 'green' : 'blue'}>
-                    {t('dashboard.setupJourneyProgress', {
-                      completed: dashboardCompletedSteps,
-                      total: dashboardRequiredSteps.length
-                    })}
-                  </Tag>
-                )}
-              >
+    <>
+              <Card className="page-card dashboard-journey-card">
+                <PageSection
+                  title={t('dashboard.setupJourneyTitle')}
+                  extra={(
+                    <Tag color={dashboardJourneyComplete ? 'success' : 'processing'}>
+                      {t('dashboard.setupJourneyProgress', {
+                        completed: dashboardCompletedSteps,
+                        total: dashboardRequiredSteps.length
+                      })}
+                    </Tag>
+                  )}
+                >
+                <Text type="secondary">{t('dashboard.setupJourneyDescription')}</Text>
                 <div className="dashboard-journey-grid">
                 {dashboardChecklistItems.map((item) => (
                   <div className={`dashboard-journey-step ${item.completed ? 'dashboard-journey-step-complete' : ''}`} key={item.key}>
@@ -145,6 +142,7 @@ export default function DashboardPage({
                   </div>
                 ))}
                 </div>
+                </PageSection>
               </Card>
               <Row gutter={[16, 16]}>
                 <Col xs={24} xl={12}>
@@ -176,6 +174,7 @@ export default function DashboardPage({
                           <Space orientation="vertical" size={8} className="app-block-space">
                             <Text strong>{t('dashboard.installMemoqVersion')}</Text>
                             <Select
+                              aria-label={t('dashboard.installMemoqVersion')}
                               value={installDraft.memoqVersion}
                               options={selectedInstallVersionOptions.map((option) => ({
                                 value: option.value,
@@ -196,6 +195,7 @@ export default function DashboardPage({
                           <Space orientation="vertical" size={8} className="app-block-space">
                             <Text strong>{t('dashboard.installMode')}</Text>
                             <Radio.Group
+                              aria-label={t('dashboard.installMode')}
                               value={installDraft.mode}
                               onChange={(event) => {
                                 const mode = event.target.value;
@@ -226,6 +226,7 @@ export default function DashboardPage({
                           <Text strong>{t('dashboard.installTargetDir')}</Text>
                           <Space.Compact block>
                             <Input
+                              aria-label={t('dashboard.installTargetDir')}
                               value={installDraft.customInstallDir}
                               onChange={(event) => {
                                 const directory = event.target.value;
@@ -317,6 +318,6 @@ export default function DashboardPage({
                   <EmptyState description={t('dashboard.noNotices')} />
                 )}
               </Card>
-            </Space>
+    </>
   );
 }

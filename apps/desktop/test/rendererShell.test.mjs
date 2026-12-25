@@ -54,7 +54,12 @@ test('navigation separates quality from translation history with a header-level 
   const appSource = readRendererSource('App.jsx');
   const chromeSource = readRendererSource('components/AppShellChrome.jsx');
 
-  assert.match(appSource, /navItems = \[[\s\S]*?navPageItems\[0\],\s*\{ type: 'group', label: <span className="app-nav-group-label">\{t\('nav\.configure'\)\}<\/span>, children: navPageItems\.slice\(1, 5\) \},\s*navPageItems\[5\],\s*navPageItems\[6\],\s*\{ type: 'group'/);
+  assert.match(chromeSource, /page\('dashboard'[\s\S]*key: 'configure'[\s\S]*page\('providers'[\s\S]*page\('assets'[\s\S]*page\('builder'[\s\S]*page\('mapping'[\s\S]*page\('quality'[\s\S]*page\('history'[\s\S]*key: 'support'[\s\S]*page\('logs'/);
+  assert.match(chromeSource, /onTitleClick: \(\) => navigate\(key\)/);
+  assert.match(chromeSource, /requestPageNavigation\(key\)/);
+  assert.match(chromeSource, /renderMenuLink=\{renderMenuLink\}/);
+  assert.match(chromeSource, /onAuxClick=\{preventAnchorNavigation\}/);
+  assert.doesNotMatch(chromeSource, /nav\.activity/);
   assert.doesNotMatch(appSource, /nav\.activity/);
   assert.match(chromeSource, /api\.openAssistantWindow\?\.\(\)/);
   assert.match(chromeSource, /app-header-assistant/);
@@ -273,11 +278,12 @@ test('renderer theme uses one Ant Design token contract without internal selecto
   const appSource = readRendererSource('App.jsx');
   const cssSource = readRendererSource('index.css');
 
-  // The brand seed comes from the kit's memoq preset; the host keeps the CSS variable prefix.
-  assert.match(mainSource, /brand=\{BRAND\}[\s\S]*theme=\{appTheme\}/);
-  assert.match(themeSource, /BRAND = 'memoq'/);
+  // Preferences belong to the shared provider, including the user's selected accent.
+  assert.match(mainSource, /<LanglinkThemeProvider\s+theme=\{appTheme\}/);
+  assert.doesNotMatch(mainSource, /brand=|mode="light"|density="comfortable"|storageKey=\{false\}/);
+  assert.match(themeSource, /buildShellTheme\(/);
+  assert.doesNotMatch(themeSource, /BRAND|colorPrimary/);
   assert.match(themeSource, /cssVar:\s*\{[\s\S]*prefix: 'memoq'/);
-  assert.doesNotMatch(themeSource, /colorPrimary/);
   assert.doesNotMatch(cssSource, /--app-/);
   assert.doesNotMatch(cssSource, /\.ant-/);
   assert.doesNotMatch(cssSource, /!important/);
@@ -349,7 +355,8 @@ test('dashboard and history use responsive grid and horizontal table scroll', ()
   assert.match(previewDrawerSource, /const WIDE_SIDE_DRAWER_WIDTH = 'min\(920px, calc\(100vw - 32px\)\)';/);
   assert.match(historyDetailSource, /const HISTORY_DETAIL_DRAWER_WIDTH = 'min\(920px, calc\(100vw - 32px\)\)';/);
   assert.match(dashboardSource, /className="dashboard-journey-grid"/);
-  assert.match(cssSource, /grid-template-columns:\s*repeat\(auto-fit, minmax\(190px, 1fr\)\)/);
+  assert.match(cssSource, /grid-template-columns:\s*repeat\(auto-fit, minmax\(min\(190px, 100%\), 1fr\)\)/);
+  assert.match(dashboardSource, /aria-label=\{t\('dashboard\.installMemoqVersion'\)\}/);
   assert.match(dashboardSource, /<Col xs=\{24\} xl=\{12\}>/);
   assert.match(historySource, /<Col xs=\{24\} lg=\{12\}>/);
   assert.match(historySource, /<Col xs=\{24\} sm=\{12\} lg=\{8\} xl=\{4\}>/);
@@ -430,7 +437,14 @@ test('global responsive CSS covers wrapping, table overflow, shell header, and m
   const cssSource = readRendererSource('index.css');
 
   const chromeSource = readRendererSource('components/AppShellChrome.jsx');
-  assert.match(chromeSource, /<WorkbenchShell/);
+  assert.match(chromeSource, /import \{ AppShell \} from '@langlink-tech\/antd-kit\/app-shell'/);
+  assert.match(chromeSource, /<AppShell\s/);
+  assert.match(chromeSource, /splitMenus=\{false\}/);
+  assert.match(chromeSource, /<DashboardConnectionStatus/);
+  assert.doesNotMatch(chromeSource, /WorkbenchShell|<Menu\b|<Layout\b/);
+  assert.match(appSource, /<PageContainer\s/);
+  assert.doesNotMatch(appSource, /PageHeaderBlock|setMobileNavOpen/);
+  assert.match(readRendererSource('pages/dashboard/DashboardPage.jsx'), /<PageSection\s/);
   assert.match(chromeSource, /className="app-header-controls"/);
   assert.match(cssSource, /\*::before,\s*\n\*::after\s*\{/);
   assert.match(cssSource, /flex-wrap:\s*wrap/);
@@ -439,10 +453,12 @@ test('global responsive CSS covers wrapping, table overflow, shell header, and m
   assert.match(cssSource, /\.responsive-action-bar/);
   assert.match(cssSource, /\.responsive-switch-line/);
   assert.match(cssSource, new RegExp(`@media \\(max-width: ${SHELL_BREAKPOINTS.expandedMin - 1}px\\)`));
-  assert.match(cssSource, new RegExp(`@media \\(max-width: ${SHELL_BREAKPOINTS.drawerMax}px\\)`));
-  assert.match(chromeSource, /renderNavigation=\{\(\{ collapsed, isMobile, closeDrawer \}\) =>/);
-  assert.match(chromeSource, /drawer: 'app-nav-drawer'/);
-  assert.match(chromeSource, /collapsed=\{compact \|\| navCollapsed\}/);
+  assert.match(cssSource, new RegExp(`@media \\(max-width: ${SHELL_BREAKPOINTS.drawerBelow}px\\)`));
+  assert.match(chromeSource, /useContext\(RouteContext\)/);
+  assert.match(chromeSource, /compact \|\| navCollapsed/);
+  assert.match(chromeSource, /onCollapsedChange\(!collapsed\)/);
+  assert.match(chromeSource, /aria-expanded/);
+  assert.match(chromeSource, /opener\.focus\(\)/);
   assert.doesNotMatch(cssSource, /!important/);
   assert.match(cssSource, /\.asset-library-toolbar/);
   assert.match(cssSource, /\.provider-model-manager-toolbar/);

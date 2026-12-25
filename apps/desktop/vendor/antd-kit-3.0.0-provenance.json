@@ -1,0 +1,11 @@
+{
+  "version": "3.0.0",
+  "sourceRepository": "https://github.com/langlink-tech/antd-kit",
+  "sourceCommit": "fd56acdacb0153ca20a1d2c5bed8345373a2e692",
+  "build": "Repacked from fd56acda (antd-kit#77) with pnpm 11.10.0 on Ubuntu. The archive matches the published artifact byte for byte.",
+  "sha256": "7909826c60d5cf34389517a0ab4bbacd095e5e4f18327fceac1798faa34db162",
+  "integrity": "sha512-5ZdQ607dWT1vZuq53+dGx0/ioTgsjJE0ZNcaX6Fi8t6mWvcRbjn5Kdyyx0zD28Ac5ixCURCNQ7MPoCLHJsjZgw==",
+  "sourceReleaseEvidence": "https://github.com/langlink-tech/antd-kit/pull/77",
+  "registryDirectRead": "Compared with the published 70,530-byte registry archive. SHA-256 and SHA-512 match, including the compressed bytes.",
+  "whyVendored": "This repository is in the langlink-localization organization and cannot read the langlink-tech package registry, so it keeps the published tarball. Every other host installs the same version from the registry."
+}

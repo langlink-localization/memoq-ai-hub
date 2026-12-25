@@ -25,7 +25,8 @@ test('renderer index.html and index.css preserve viewport, color-scheme, and dis
   const html = readFileSync(new URL('src/renderer/index.html', root), 'utf8');
   const css = readFileSync(new URL('src/renderer/src/index.css', root), 'utf8');
 
-  assert.match(html, /<meta\s+name="color-scheme"\s+content="light"\s*\/?>/i);
+  assert.match(html, /<meta\s+name="color-scheme"\s+content="light dark"\s*\/?>/i);
+  assert.doesNotMatch(css, /color-scheme:\s*light;/);
   assert.doesNotMatch(css, /\b100vh\b/);
   assert.match(css, /\b100dvh\b/);
   assert.match(css, /@media\s*\(prefers-contrast:\s*more\)/);

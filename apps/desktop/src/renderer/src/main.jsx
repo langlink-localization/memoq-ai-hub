@@ -10,7 +10,7 @@ import 'antd/dist/reset.css';
 import './index.css';
 import App from './App';
 import { I18nProvider, useI18n } from './i18n';
-import { appTheme, BRAND } from './theme.js';
+import { appTheme } from './theme.js';
 import AssistantWindow from './pages/quality/AssistantWindow.jsx';
 
 const { Paragraph, Text } = Typography;
@@ -89,13 +89,7 @@ function LocalizedAntdRoot() {
   const windowMode = new URLSearchParams(globalThis.location?.search || '').get('window');
   const compactAssistantWindow = windowMode === 'assistant-float' || windowMode === 'quality-float';
   return (
-    // The kit owns the theme, ConfigProvider and AntD App. The app has no theme or density
-    // switch: it is always light and comfortable, and nothing is stored.
     <LanglinkThemeProvider
-      brand={BRAND}
-      mode="light"
-      density="comfortable"
-      storageKey={false}
       theme={appTheme}
       locale={locale === 'zh-CN' ? zhCN : enUS}
     >

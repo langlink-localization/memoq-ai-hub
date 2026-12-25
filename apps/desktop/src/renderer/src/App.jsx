@@ -1,12 +1,9 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { AppsIcon, DatabaseIcon, DeploymentIcon, DocumentIcon, FileSearchIcon, OrgChartIcon, ServerIcon, ShieldIcon } from '@langlink-tech/antd-kit/icons';
+import { PageContainer } from '@langlink-tech/antd-kit/page';
 import {
   Alert,
   App as AntdApp,
   Button,
-  Col,
-  Menu,
-  Row,
   Skeleton,
   Typography,
   theme
@@ -52,7 +49,6 @@ import {
 } from './appState.mjs';
 import { useI18n } from './i18n';
 import { getLocalizedDesktopError } from './errorPresentation.mjs';
-import DashboardConnectionStatus from './components/DashboardConnectionStatus.jsx';
 import { TABLE_SCROLL_X } from './tableLayout.mjs';
 import {
   getDashboardStatusSnapshot,
@@ -103,7 +99,7 @@ import { requestEditorDeparture } from './editorNavigation.mjs';
 import PageErrorBoundary from './components/PageErrorBoundary.jsx';
 import AssetPreviewDrawer from './components/AssetPreviewDrawer.jsx';
 import NavigationConfirmModal from './components/NavigationConfirmModal.jsx';
-import { AppShell } from './components/AppShellChrome.jsx';
+import { AppShellChrome } from './components/AppShellChrome.jsx';
 import { useRequestLifecycle } from './hooks/useRequestLifecycle.mjs';
 import { useProfileController } from './hooks/useProfileController.mjs';
 import { useProviderController } from './hooks/useProviderController.mjs';
@@ -117,7 +113,7 @@ const MappingRulesPage = lazy(() => import('./pages/mapping/MappingRulesPage.jsx
 const LogsPage = lazy(() => import('./pages/logs/LogsPage.jsx'));
 const QualityPage = lazy(() => import('./pages/quality/QualityPage.jsx'));
 
-const { Text, Title } = Typography;
+const { Text } = Typography;
 const CONNECTION_SENSITIVE_PROVIDER_FIELDS = new Set(['apiKey', 'baseUrl', 'requestPath', 'type']);
 const WIDE_SIDE_DRAWER_WIDTH = 'min(920px, calc(100vw - 32px))';
 
@@ -125,22 +121,12 @@ function useDesktopApi() {
   return window.memoqDesktop;
 }
 
-function PageHeaderBlock({ title, description }) {
-  return (
-    <div className="page-header-block">
-      <Title level={2}>{title}</Title>
-      <Text type="secondary">{description}</Text>
-    </div>
-  );
-}
-
-
 export default function App() {
   const { token } = theme.useToken();
   const api = useDesktopApi();
   const refreshLifecycle = useRequestLifecycle();
   const dashboardLifecycle = useRequestLifecycle();
-  const { t, locale, setLocale } = useI18n();
+  const { t, locale } = useI18n();
   const { message, modal } = AntdApp.useApp();
   const confirmDestructive = useDestructiveConfirm();
   const initialShellStateRef = useRef(null);
@@ -158,7 +144,6 @@ export default function App() {
   const [deletingHistory, setDeletingHistory] = useState(false);
   const [historyRefreshing, setHistoryRefreshing] = useState(false);
   const [navCollapsed, setNavCollapsed] = useState(() => initialShellStateRef.current.navCollapsed);
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [viewportWidth, setViewportWidth] = useState(() => Number(globalThis.innerWidth || 1366));
   const [mappingEditorSaving, setMappingEditorSaving] = useState(false);
   const [mappingEditorDirty, setMappingEditorDirty] = useState(false);
@@ -263,10 +248,12 @@ export default function App() {
   const shellNavigationMode = getShellNavigationMode(viewportWidth);
 
   // Document metadata follows the active page and language (WCAG 2.4.2 / 3.1.1).
+  // The layout sets a route title on first mount after the desktop bridge resolves.
+  const shellReady = state !== null;
   useEffect(() => {
     document.documentElement.lang = locale;
     document.title = `${t(`nav.${activePage}`)} · ${t('app.title')}`;
-  }, [activePage, locale, t]);
+  }, [activePage, locale, shellReady, t]);
 
   function beginPendingOperation(key, setPending, pendingValue = true) {
     const endOperation = pendingOperationsRef.current.begin(key);
@@ -278,23 +265,6 @@ export default function App() {
     };
   }
 
-  const navPageItems = [
-    { key: 'dashboard', label: <span className="app-nav-label">{t('nav.dashboard')}</span>, title: t('nav.dashboard'), icon: <AppsIcon className="app-nav-icon" /> },
-    { key: 'providers', label: <span className="app-nav-label">{t('nav.providers')}</span>, title: t('nav.providers'), icon: <ServerIcon className="app-nav-icon" /> },
-    { key: 'assets', label: <span className="app-nav-label">{t('nav.assets')}</span>, title: t('nav.assets'), icon: <DatabaseIcon className="app-nav-icon" /> },
-    { key: 'builder', label: <span className="app-nav-label">{t('nav.builder')}</span>, title: t('nav.builder'), icon: <DeploymentIcon className="app-nav-icon" /> },
-    { key: 'mapping', label: <span className="app-nav-label">{t('nav.mapping')}</span>, title: t('nav.mapping'), icon: <OrgChartIcon className="app-nav-icon" /> },
-    { key: 'quality', label: <span className="app-nav-label">{t('nav.quality')}</span>, title: t('nav.quality'), icon: <ShieldIcon className="app-nav-icon" /> },
-    { key: 'history', label: <span className="app-nav-label">{t('nav.history')}</span>, title: t('nav.history'), icon: <FileSearchIcon className="app-nav-icon" /> },
-    { key: 'logs', label: <span className="app-nav-label">{t('nav.logs')}</span>, title: t('nav.logs'), icon: <DocumentIcon className="app-nav-icon" /> }
-  ];
-  const navItems = [
-    navPageItems[0],
-    { type: 'group', label: <span className="app-nav-group-label">{t('nav.configure')}</span>, children: navPageItems.slice(1, 5) },
-    navPageItems[5],
-    navPageItems[6],
-    { type: 'group', label: <span className="app-nav-group-label">{t('nav.support')}</span>, children: [navPageItems[7]] }
-  ];
   const pageDescriptions = {
     dashboard: t('nav.dashboardDescription'),
     providers: t('nav.providersDescription'),
@@ -450,8 +420,6 @@ export default function App() {
     activePage,
     navCollapsed,
     setViewportWidth,
-    shellNavigationMode,
-    setMobileNavOpen,
     hasUnsavedDrafts
   });
 
@@ -775,26 +743,20 @@ export default function App() {
 
   return (
     <>
-      <AppShell
+      <AppShellChrome
         shellNavigationMode={shellNavigationMode}
         navCollapsed={navCollapsed}
         onCollapsedChange={setNavCollapsed}
         activePage={activePage}
-        mobileNavOpen={mobileNavOpen}
-        onMobileNavOpenChange={setMobileNavOpen}
-        navItems={navItems}
         requestPageNavigation={requestPageNavigation}
-        locale={locale}
-        setLocale={setLocale}
         refreshing={refreshing}
         onRefresh={() => refresh(historyFilters, { trackPending: true })}
-        startupStatus={state?.startup?.status}
         initialState={state}
       >
-        <PageHeaderBlock
-          title={navPageItems.find((item) => item.key === activePage)?.title || t('nav.dashboard')}
+        <PageContainer
+          title={t(`nav.${activePage}`)}
           description={pageDescriptions[activePage] || pageDescriptions.dashboard}
-        />
+        >
         {error && (
           <Alert
             type="error"
@@ -991,7 +953,8 @@ export default function App() {
         )}
         </Suspense>
         </PageErrorBoundary>
-      </AppShell>
+        </PageContainer>
+      </AppShellChrome>
 
       <NavigationConfirmModal
         pendingNavigation={pendingNavigation}
