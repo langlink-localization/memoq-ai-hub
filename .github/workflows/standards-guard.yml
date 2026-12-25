@@ -32,3 +32,10 @@ jobs:
       require_fullstack_json: true
       require_env_example: false
       allow_template_override: false
+
+  secret-scan:
+    if: ${{ github.event_name == 'pull_request' }}
+    uses: langlink-tech/.github/.github/workflows/reusable-secret-scan.yml@6c9676168942ec6442028b953ecd2d4b6ce48ae5 # v1.0.0
+    with:
+      blocking: true
+      scan-mode: pr-diff
