@@ -1,7 +1,7 @@
 {
   "name": "memoq-ai-hub",
   "private": true,
-  "version": "1.0.60",
+  "version": "1.0.61",
   "packageManager": "pnpm@10.6.2",
   "engines": {
     "node": ">=22.13.0"
@@ -9,7 +9,7 @@
   "license": "MIT",
   "description": "memoQ AI Hub monorepo with Electron desktop app and minimal memoQ plugin.",
   "scripts": {
-    "lint": "eslint \"apps/desktop/src/**/*.{js,mjs,jsx}\" \"apps/desktop/test/**/*.{js,mjs}\" \"tooling/scripts/**/*.{js,mjs}\" \"tests/repo/**/*.mjs\" --max-warnings=0 && pnpm run lint:css",
+    "lint": "eslint \"apps/desktop/src/**/*.{js,mjs,jsx}\" \"apps/desktop/test/**/*.{js,mjs}\" \"apps/desktop/e2e/**/*.mjs\" \"apps/desktop/playwright.config.mjs\" \"tooling/scripts/**/*.{js,mjs}\" \"tests/repo/**/*.mjs\" --max-warnings=0 && pnpm run lint:css",
     "lint:css": "node tooling/scripts/lint-css.mjs",
     "typecheck": "tsc --noEmit -p apps/desktop/tsconfig.json",
     "install:desktop": "pnpm --dir apps/desktop install",
@@ -18,6 +18,7 @@
     "prepare:release": "powershell -ExecutionPolicy Bypass -File .\\tooling\\build\\prepare-desktop-release.ps1 -Configuration Release",
     "test:repo": "node --test tests/repo/*.test.mjs",
     "test:desktop": "pnpm --dir apps/desktop run test",
+    "test:visual": "pnpm --dir apps/desktop run test:visual",
     "test:a11y": "pnpm --dir apps/desktop run test:a11y",
     "test:antd": "antd lint apps/desktop/src/renderer/src --format json | node tooling/scripts/validate-antd-lint.mjs",
     "benchmark:desktop": "node tooling/scripts/benchmark-desktop.mjs",

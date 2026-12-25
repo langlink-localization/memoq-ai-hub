@@ -30,7 +30,7 @@
 
 ## 当前版本亮点
 
-**v1.0.60** 完成第三阶段设计系统治理，清零 ESLint 抑制项，新增 CSS 设计系统 lint 门禁，将 vendored `@langlink-tech/antd-kit` 升级至 `2.4.0`，并修复桌面端依赖安全与打包兼容问题。参见 [发布说明](docs/release-notes/v1.0.60.md)。
+**v1.0.61** 新增主题、密度和主色设置。桌面端会记住显示偏好，窄窗口下也能从菜单进入各个页面。参见[发布说明](docs/release-notes/v1.0.61.md)。
 
 **v1.0.57** 将 memoQ 的确定性术语规则用于源文匹配和译文检查，支持大小写约束、完整词匹配、有限词尾 HalfPrefix，以及按语言侧生效的 NonTerm。资产预览和翻译记录展示已解析规则及未支持情况；**测试资产**可输入译文，在本地验证而无需调用 AI。参见 [发布说明](docs/release-notes/v1.0.57.md) 和 [规则兼容范围](docs/reference/glossary-languages.md#memoq-term-rules)。
 

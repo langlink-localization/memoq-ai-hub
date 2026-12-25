@@ -25,8 +25,8 @@ Navigation, onboarding, documentation, and empty-state actions must use this ord
 ## Responsive Layout
 
 - `>= 1200px`: persistent application navigation and two-column master/detail pages are allowed.
-- `769px - 1199px`: compact application navigation is allowed, but module selectors must avoid consuming a permanent content column.
-- `<= 768px`: navigation is a drawer and module selectors stack or become compact controls.
+- `768px - 1199px`: compact application navigation is allowed, but module selectors must avoid consuming a permanent content column.
+- `< 768px`: navigation is a drawer and module selectors stack or become compact controls.
 - Page-level horizontal scrolling is not allowed. Data tables may provide their own horizontal scroll region.
 - Data-table columns use the shared semantic width tokens in `tableLayout.mjs`; page components do not embed anonymous pixel widths.
 - Primary actions remain reachable without covering content, and overlays stay inside the viewport.
@@ -59,13 +59,14 @@ Navigation, onboarding, documentation, and empty-state actions must use this ord
 ## Visual System
 
 - Use Ant Design 6 components and repository theme tokens before adding custom controls.
-- `@langlink-tech/antd-kit` 2.6.0 is the design system, vendored under `apps/desktop/vendor/` as a bounded cross-organization exception: the private package cannot grant this repository's Actions identity read access. `tests/repo/antdKitVendor.test.mjs` verifies the exact source commit, tarball SHA-256/SHA-512 and lockfile integrity; any replacement must update all of them in the same change. The root is `LanglinkThemeProvider` with the `memoq` brand preset: it owns the theme, the WCAG 4.5:1 text floor, the system contrast, transparency, reduced-motion and forced-colors preferences, `ConfigProvider` and the Ant Design `App` context. Those kit-owned media-query rules are the only `!important` styles allowed.
-- `src/renderer/src/theme.js` holds only what is specific to this app: the brand preset name, the `memoq` CSS variable prefix, memoQ's status colours, radius and font, and the shell metrics.
+- `@langlink-tech/antd-kit` 3.0.1 is vendored in `apps/desktop/vendor/` because this repository's Actions identity cannot read the source registry. The archive matches the published package from `471e5667`. Update the source commit, tarball, SHA-256 and SHA-512, lockfile and `tests/repo/antdKitVendor.test.mjs` together.
+- `LanglinkThemeProvider` owns Ant Design's App context, contrast floor, motion, transparency and forced colors. New users get system mode, compact density and LangLink blue. Display settings store the user's mode, density and accent in `langlink.theme`. Earlier versions had no saved theme. Keep `memoq-ai-hub.locale` and `memoq-ai-hub.shell` for language, page, desktop rail and scroll state.
+- `AppShell` owns navigation and display controls. Route menu and brand activations through the draft guard. Compact rail and temporary drawer transitions must preserve the saved wide-window choice. `PageContainer` owns the heading. Use `PageSection` for groups with their own titles and actions. Keep only the memoQ CSS variable prefix, local radius and Windows typeface in `theme.js`.
 - Icons come from `@langlink-tech/antd-kit/icons`. The kit's ESLint rules run inside `pnpm run lint`; existing violations are recorded in `eslint-suppressions.json`, which may only shrink.
 - Use the current Ant Design 6 prop names (`Space orientation`, `Alert title`, `closable={{ onClose }}`, `Drawer size`, `destroyOnHidden`, `mask={{ closable }}`); SizeType uses `small`/`medium`/`large`, never the deprecated `default`/`middle` aliases, and UI typography uses only 400/600 weight roles; `pnpm run test:antd` must report zero deprecated findings.
 - The kit provider's theme is the visual token source of truth. Renderer CSS must not add a parallel color-token system, unscoped Ant Design internals, or `!important` overrides.
 - Configuration fields use `Form` and `Form.Item`; numeric and date values use `InputNumber` and `DatePicker` when those semantics apply.
-- The spacing rhythm uses 8px increments where practical; page content defaults to 24px wide-screen padding and 16px compact padding.
+- Compact pages use 16px padding and 12px section gaps. Comfortable pages use 24px for both.
 - Success and warning text must use accessible dark foregrounds; bright semantic colors are reserved for fills, borders, icons, or large text.
 - Page titles, section titles, supporting text, and technical metadata have clearly different typographic levels.
 
@@ -73,7 +74,8 @@ Navigation, onboarding, documentation, and empty-state actions must use this ord
 
 - English and Chinese locale key sets remain identical.
 - Keyboard tests cover application navigation, module lists, row activation, and dirty-navigation protection.
-- Responsive checks cover representative 1024px, 1280px, 1440px, and 1920px layouts plus the 768px drawer boundary, with no page-level horizontal overflow.
+- `pnpm run test:visual` builds the production renderer and uses Chromium with read-only synthetic IPC. It exercises persisted settings, both menu modes, focus return, dirty navigation, keyboard access and the original content security policy. Run Linux comparisons in the pinned Playwright 1.62.1 Noble image. Review all full-page images before accepting new baselines. Other platforms run the same layout and interaction checks without pixel comparison. This does not exercise Electron, the Windows installer or the memoQ plugin.
+- Responsive checks cover 320px through 1920px, including both sides of the 768px and 1200px breakpoints. Verify header visibility before and after shrinking a wide window in both densities, with touch and mouse input and both connection states. Pages must have no horizontal overflow.
 - Renderer behavior is tested through component interaction where feasible; source-string assertions alone are not sufficient for new behavior.
 - `pnpm run lint`, `pnpm run test:desktop`, `pnpm run test:repo`, and a renderer compile/package-relevant check must pass before completion.
 

@@ -9,7 +9,6 @@ body,
 #root {
   margin: 0;
   min-height: 100%;
-  color-scheme: light;
   background: var(--memoq-color-bg-layout);
   font-family: 'Segoe UI', 'PingFang SC', sans-serif;
   color: var(--memoq-color-text);
@@ -132,13 +131,104 @@ body,
   overflow-x: auto;
 }
 
-.app-header-refresh {
-  flex: 0 0 auto;
+/* Keep the real banner and let its actions resize when the window shrinks. */
+.app-shell header:empty {
+  visibility: hidden;
 }
 
-/* Compact mode forces the 80px rail, so the shell's collapse trigger would do nothing. */
-.app-sider-compact .ll-shell-sider-toggle {
+.app-shell [data-testid="pro-layout-global-header"] > div:has([data-testid="ll-display-settings"]) {
+  display: contents;
+}
+
+:root .app-shell header:not(:empty) {
+  transition-property: none;
+}
+
+.app-shell [data-testid="pro-layout-global-header"] > span:has(> a:empty) {
   display: none;
+}
+
+.app-shell .app-mobile-actions .ll-app-shell-brand {
+  display: flex;
+  align-items: center;
+}
+
+.app-shell header .app-mobile-actions {
+  padding: 0;
+}
+
+@media (max-width: 359px) {
+  .app-shell [data-testid="pro-layout-global-header"] {
+    margin-inline: 8px;
+  }
+}
+
+.app-shell [data-testid="pro-layout-global-header"] > [aria-haspopup="dialog"] {
+  margin-inline-end: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+}
+
+.app-shell [data-testid="pro-layout-global-header"] > [aria-haspopup="dialog"]:focus-visible {
+  outline: 2px solid var(--ll-color-focus-ring);
+  outline-offset: -2px;
+}
+
+@media (pointer: coarse) {
+  .app-shell header .app-header-product,
+  .app-shell header .app-language-select,
+  .app-shell header button,
+  #ll-app-shell-nav [role="menuitem"],
+  #ll-app-shell-nav a[href] {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+  }
+
+  .app-shell header .app-header-product,
+  #ll-app-shell-nav a[href] {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .app-shell header button {
+    flex-shrink: 0;
+  }
+}
+
+/* The compact rail follows the viewport. Keep the wide-window choice intact. */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .app-shell .ll-shell-sider-toggle {
+    display: none;
+  }
+}
+
+.app-header-product {
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+.app-mobile-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+@media (max-width: 419px) {
+  .app-mobile-actions .app-header-product {
+    display: block;
+    max-inline-size: 68px;
+    white-space: normal;
+    font-size: 13px;
+  }
+
+  .app-mobile-actions {
+    gap: 2px;
+  }
 }
 
 .brand-icon {
@@ -153,36 +243,6 @@ body,
   margin-top: 2px;
   font-size: 12px;
   color: var(--memoq-color-text-secondary);
-}
-
-.app-nav-menu {
-  padding-inline: 8px;
-  background: transparent;
-  border-inline-end: none;
-}
-
-.app-nav-icon {
-  font-size: 18px;
-}
-
-.app-nav-label {
-  font-size: 15px;
-  font-weight: 400;
-}
-
-.app-header-product {
-  margin: 0;
-  font-weight: 600;
-  font-size: 15px;
-  line-height: 1.4;
-}
-
-.page-header-block {
-  margin-bottom: 16px;
-}
-
-.page-header-block h2 {
-  margin: 0 0 4px;
 }
 
 .app-header-controls {
@@ -204,15 +264,9 @@ body,
   background: var(--memoq-color-bg-elevated);
 }
 
-.dashboard-journey-heading {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
 .dashboard-journey-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
   gap: 12px;
 }
 
@@ -224,22 +278,27 @@ body,
   padding: 14px;
   border: 1px solid var(--memoq-color-border-secondary);
   border-radius: var(--memoq-border-radius-lg);
-  background: var(--memoq-color-fill-quaternary);
+  background: var(--memoq-color-bg-container);
 }
 
 .dashboard-journey-step-complete {
-  border-color: var(--memoq-color-success-border);
-  background: var(--memoq-color-success-bg);
+  border-inline-start: 3px solid var(--memoq-color-success-border);
 }
 
 .dashboard-journey-step-heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
 }
 
 .dashboard-journey-action {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  max-inline-size: 100%;
+  white-space: normal;
+  block-size: auto;
   align-self: flex-start;
   margin-top: auto;
   padding-inline: 0;

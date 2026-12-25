@@ -52,3 +52,19 @@ test('CSS governance lint enforces antd-kit and Stage 1 rules', () => {
   `;
   assert.deepEqual(lintCssText(goodCss, 'good.css'), []);
 });
+
+test('the renderer gate uses the production bundle, unchanged baselines and a real shell probe', () => {
+  const pkg = JSON.parse(fs.readFileSync('apps/desktop/package.json', 'utf8'));
+  const config = fs.readFileSync('apps/desktop/playwright.config.mjs', 'utf8');
+  const visual = fs.readFileSync('apps/desktop/e2e/visual.spec.mjs', 'utf8');
+  const desktop = fs.readFileSync('apps/desktop/e2e/desktop.mjs', 'utf8');
+  assert.match(pkg.scripts['test:visual'], /^vite build --config vite\.renderer\.config\.mjs && playwright test --update-snapshots=none$/);
+  assert.match(config, /vite preview --config vite\.renderer\.config\.mjs --host 127\.0\.0\.1/);
+  assert.match(config, /updateSnapshots: 'none'/);
+  assert.match(config, /threshold: 0\.05, maxDiffPixels: 0/);
+  assert.match(visual, /await expectShellGeometry\(/);
+  assert.match(visual, /await expect\(page\)\.toHaveScreenshot\(/);
+  assert.match(visual, /expect\(report\.textSamples\)\.toBeGreaterThan\(0\)/);
+  assert.match(desktop, /Content-Security-Policy/);
+  assert.doesNotMatch(config + visual + desktop, /bypassCSP|test\.(skip|only|fixme)\(/);
+});

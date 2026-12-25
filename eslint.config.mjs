@@ -29,6 +29,8 @@ export default [
     files: [
       'apps/desktop/src/**/*.{js,mjs,jsx}',
       'apps/desktop/test/**/*.{js,mjs}',
+      'apps/desktop/e2e/**/*.mjs',
+      'apps/desktop/playwright.config.mjs',
       'tooling/scripts/**/*.{js,mjs}',
       'tests/repo/**/*.mjs'
     ],
@@ -43,12 +45,18 @@ export default [
     files: [
       'apps/desktop/src/**/*.{js,mjs}',
       'apps/desktop/test/**/*.{js,mjs}',
+      'apps/desktop/e2e/**/*.mjs',
+      'apps/desktop/playwright.config.mjs',
       'tooling/scripts/**/*.{js,mjs}',
       'tests/repo/**/*.mjs'
     ],
     languageOptions: {
       globals: globals.node
     }
+  },
+  {
+    files: ['apps/desktop/e2e/**/*.mjs'],
+    languageOptions: { globals: globals.browser }
   },
   {
     files: ['apps/desktop/src/main.js'],
