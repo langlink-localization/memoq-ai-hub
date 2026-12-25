@@ -53,6 +53,6 @@
     "jest-axe": "11.0.0",
     "jsdom": "31.3.0",
     "react-test-renderer": "19.3.1",
-    "vite": "8.4.1"
+    "vite": "8.2.6"
   }
 }
