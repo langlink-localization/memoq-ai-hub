@@ -75,8 +75,8 @@ importers:
         specifier: 3.1.14-6
         version: 3.1.14-6(antd@6.7.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@langlink-tech/antd-kit':
-        specifier: file:vendor/langlink-tech-antd-kit-3.0.1-471e5667.tgz
-        version: file:apps/desktop/vendor/langlink-tech-antd-kit-3.0.1-471e5667.tgz(@ant-design/pro-components@3.1.14-6(antd@6.7.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(antd@6.7.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: file:vendor/langlink-tech-antd-kit-3.1.0-888a54c8.tgz
+        version: file:apps/desktop/vendor/langlink-tech-antd-kit-3.1.0-888a54c8.tgz(@ant-design/pro-components@3.1.14-6(antd@6.7.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(antd@6.7.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@langlink/l10n-qa-core':
         specifier: ^0.2.1
         version: 0.2.1
@@ -742,9 +742,9 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
-  '@langlink-tech/antd-kit@file:apps/desktop/vendor/langlink-tech-antd-kit-3.0.1-471e5667.tgz':
-    resolution: {integrity: sha512-Y72mVVHX3wFasB2aXa1VVbtP8RmWanCHQAeNOfy7lOqNkk3R62j1yMYF5saoXr1c4H0M/JMfUBNV7Fv6oKM/Gw==, tarball: file:apps/desktop/vendor/langlink-tech-antd-kit-3.0.1-471e5667.tgz}
-    version: 3.0.1
+  '@langlink-tech/antd-kit@file:apps/desktop/vendor/langlink-tech-antd-kit-3.1.0-888a54c8.tgz':
+    resolution: {integrity: sha512-Gme1ljGtA+Ps8Vc5RpNGoCBquwFoovNl5/W3Ou3RXKHyZmXRy5LjXSOQBqkTWvTPXtkdVoWc+IbMsr94g6GyqQ==, tarball: file:apps/desktop/vendor/langlink-tech-antd-kit-3.1.0-888a54c8.tgz}
+    version: 3.1.0
     engines: {node: ^22.0.0 || ^24.0.0}
     peerDependencies:
       '@ant-design/pro-components': ^3.1.14-6
@@ -3711,7 +3711,7 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@langlink-tech/antd-kit@file:apps/desktop/vendor/langlink-tech-antd-kit-3.0.1-471e5667.tgz(@ant-design/pro-components@3.1.14-6(antd@6.7.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(antd@6.7.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@langlink-tech/antd-kit@file:apps/desktop/vendor/langlink-tech-antd-kit-3.1.0-888a54c8.tgz(@ant-design/pro-components@3.1.14-6(antd@6.7.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(antd@6.7.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       antd: 6.7.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       lucide-react: 1.49.0(react@19.3.1)

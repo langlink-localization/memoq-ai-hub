@@ -10,7 +10,7 @@ body,
   margin: 0;
   min-height: 100%;
   background: var(--memoq-color-bg-layout);
-  font-family: 'Segoe UI', 'PingFang SC', sans-serif;
+  font-family: var(--ll-font-family);
   color: var(--memoq-color-text);
 }
 
