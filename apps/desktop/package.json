@@ -29,7 +29,7 @@
   },
   "dependencies": {
     "@ant-design/pro-components": "3.1.14-6",
-    "@langlink-tech/antd-kit": "file:vendor/langlink-tech-antd-kit-3.0.1-471e5667.tgz",
+    "@langlink-tech/antd-kit": "file:vendor/langlink-tech-antd-kit-3.1.0-888a54c8.tgz",
     "@langlink/l10n-qa-core": "^0.2.1",
     "antd": "6.7.3",
     "body-parser": "2.4.0",

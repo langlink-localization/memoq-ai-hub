@@ -2,7 +2,7 @@ import { writeFile } from 'node:fs/promises';
 import { expect } from '@playwright/test';
 import axe from 'axe-core';
 import {
-  expectNoHorizontalOverflow, expectShellGeometry, measureShellGeometry, prepareStablePage, setThemePreference,
+  expectNoHorizontalOverflow, expectShellGeometry, expectTypographyContract, measureShellGeometry, prepareStablePage, setThemePreference,
   STABLE_SCREENSHOT, WCAG_AA_TAGS, ZOOM_200_VIEWPORT
 } from '@langlink-tech/antd-kit/testing';
 import { openDashboard, test } from './desktop.mjs';
@@ -19,6 +19,8 @@ async function checkLayout(page, width, density, testInfo) {
   expect(geometry.siderWidth).toBe(rail);
   expect(geometry.contentPadding).toBe(density === 'compact' ? 16 : 24);
   expect(geometry.pageSectionGap).toBe(density === 'compact' ? 12 : 24);
+  const typography = await expectTypographyContract(page, testInfo);
+  expect(typography.metrics.pageTitleSize).toBe(24);
   await expectNoHorizontalOverflow(page);
   await expect(page.getByTestId('ll-display-settings')).toBeInViewport({ ratio: 1 });
   await expect(page.getByTestId('pro-layout-global-header').getByText('Connected', { exact: true })).toBeInViewport({ ratio: 1 });
