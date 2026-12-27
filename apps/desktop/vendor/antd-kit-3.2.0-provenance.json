@@ -1,0 +1,11 @@
+{
+  "version": "3.2.0",
+  "sourceRepository": "https://github.com/langlink-tech/antd-kit",
+  "sourceCommit": "e6a5286d2b2fc519eb8a45096ee15141bd057aed",
+  "build": "Downloaded directly from GitHub Packages registry (@langlink-tech/antd-kit@3.2.0, published from e6a5286d / antd-kit#92 run 52080825623).",
+  "sha256": "f45d3db086f280784ff1645e13f1aa0bf850b225a7a2928d80f98bf0426b8f07",
+  "integrity": "sha512-yI3SJJLBLQ6b8a/ejR+X/rElkIlcHMY3eknEr5dmt+BfwHYh7xlDvZzTf8CbWddGSCFxQIiJhB1HUZu4+KJ/sw==",
+  "sourceReleaseEvidence": "https://github.com/langlink-tech/antd-kit/pull/92",
+  "registryDirectRead": "Downloaded directly from the published 77,855-byte registry archive. SHA-256 and SHA-512 integrity match byte for byte.",
+  "whyVendored": "The desktop build cannot read the source registry from this repository. The checked-in archive lets the Windows and Linux builds install the same verified package."
+}
