@@ -106,7 +106,7 @@ function createRuntimeQaService(options = /** @type {import('../types/runtimeDom
 
   /**
    */
-  function buildActivePreviewQaPayload() {
+  function buildActivePreviewQaPayload(forHandoff = false) {
     const document = previewContextClient?.readActiveDocument?.();
     if (!document) return null;
     const activeIds = Array.isArray(document.activePreviewPartIds) ? document.activePreviewPartIds : [];
@@ -122,7 +122,17 @@ function createRuntimeQaService(options = /** @type {import('../types/runtimeDom
     }
     const ordered = [...parts].sort((/** @type {any} */ left, /** @type {any} */ right) => Number(left.order || 0) - Number(right.order || 0));
     const activeIndex = ordered.findIndex((part) => String(part.previewPartId || '') === String(activePart.previewPartId || ''));
+    // readActiveDocument can fall back to the last cached document. It is
+    // useful locally, but only the helper's active selection can be shared.
+    const live = forHandoff && previewContextClient?.getStatus?.();
+    const handoffEligible = Boolean(live?.running && live.connected && document.documentId &&
+      live.activeDocumentId === document.documentId && live.activeDocumentRevision === document.revision &&
+      live.activeSourceLanguage === document.sourceLanguage && live.activeTargetLanguage === document.targetLanguage &&
+      live.activePreviewPartIds?.length === 1 && live.activePreviewPartIds[0] === String(activePart.previewPartId) &&
+      parts.every((/** @type {any} */ part) => part === activePart ||
+        (String(part.previewPartId) !== String(activePart.previewPartId) && part.sourceText !== activePart.sourceText)));
     return {
+      handoffEligible,
       trigger: 'preview-target-changed',
       document: { id: String(document.documentId || ''), name: String(document.documentName || '') },
       segment: {
@@ -530,7 +540,7 @@ function createRuntimeQaService(options = /** @type {import('../types/runtimeDom
     const status = qaCoordinator.getStatus();
     let currentSnapshot = null;
     try {
-      const activePreview = buildActivePreviewQaPayload();
+      const activePreview = buildActivePreviewQaPayload(true);
       if (activePreview?.mappingCertain && String(activePreview.segment?.source || '').trim()) {
         const selection = manualSelection && manualSelection.requestId === status.latestResult?.requestId
           ? manualSelection : {};
@@ -542,6 +552,7 @@ function createRuntimeQaService(options = /** @type {import('../types/runtimeDom
         });
         const snapshot = createQaSnapshot(prepared);
         currentSnapshot = {
+          handoffEligible: activePreview.handoffEligible === true,
           documentId: snapshot.document.id,
           documentName: snapshot.document.name,
           previewPartId: snapshot.segment.previewPartId,

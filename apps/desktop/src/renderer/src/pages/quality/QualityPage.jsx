@@ -128,9 +128,12 @@ export default function QualityPage({ api = window.memoqDesktop, profiles = [], 
   async function refreshStatus(silent = false) {
     try {
       const next = await api?.getQaStatus?.();
-      if (next) setStatus(next);
+      if (!next) throw new Error(t('quality.statusFailed'));
+      setStatus(next);
       if (!silent) setError('');
     } catch (loadError) {
+      // Detach any match when the live Preview can no longer be checked.
+      setStatus((previous) => previous?.currentSnapshot ? { ...previous, currentSnapshot: null } : previous);
       if (!silent) setError(String(loadError?.message || t('quality.statusFailed')));
     } finally {
       if (!silent) setLoading(false);
@@ -317,7 +320,7 @@ export default function QualityPage({ api = window.memoqDesktop, profiles = [], 
             </Space>
             <Space wrap>
               {mode === 'current' ? <Button type="primary" icon={<RefreshIcon />} loading={checking} onClick={runCurrentCheck}>{t('quality.recheck')}</Button> : <Button type="primary" icon={<ExportIcon />} onClick={confirmBatchImport}>{t('quality.selectFile')}</Button>}
-              {mode === 'current' ? <QaReviewHandoff api={api} result={latestResult} /> : null}
+              {mode === 'current' ? <QaReviewHandoff api={api} result={latestResult} current={status?.currentSnapshot} busy={!!status?.activeRequestCount} /> : null}
               <Button onClick={saveQualitySettings}>{t('quality.saveSettings')}</Button>
             </Space>
           </Space>

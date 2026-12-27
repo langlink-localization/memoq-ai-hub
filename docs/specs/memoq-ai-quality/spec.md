@@ -44,3 +44,7 @@ The public repository and release archives must not contain memoQ SDK DLLs, sign
 - Workbench, batch reports, and compact window share the same QA contracts and local result store.
 - Manual and automatic QA runs remain distinguishable in history, and prompt preset changes alter the applicable prompt fingerprint.
 - Desktop, repository, plugin, packaging, accessibility, responsive, and Ant Design fail-closed checks pass.
+
+## File QA reference
+
+The Preview mapping is explicit. The operator supplies trusted export IDs and a local copy of the original file. Require a connected helper, matching active document, languages and revision, one active part and a unique source. A cached fallback, a generated identifier or an ordinal alone cannot qualify. Bind the exact source and target to the file bytes and the independently versioned Preview snapshot, including the effective assets. Check the file-side review ID separately, then compare the returned deterministic finding reference. Only the local source and target are displayed. A match leaves sign-off pending. This optional tab adds no write channel, AI request, new IPC or persisted content.

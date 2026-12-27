@@ -224,6 +224,12 @@ After a current Preview check, choose **Share a finding**, select one issue, and
 
 To review a card, check the same segment in Preview and paste the complete card into **Share a finding**. The content fingerprint, Preview revision, zero-based segment index, finding and evidence must match. If they differ, recheck and request a fresh card. Verify the note independently. To reply, enter your own note and copy the new card. This does not approve a finding or edit translations.
 
+**Review a QA MCP reference**
+
+1. Select a unique segment in connected Preview and complete a local check. Open **Share a finding → QA MCP reference**. Enter the project and original unit IDs and optional mid from a trusted export mapping. Select the matching original file locally (up to 12 MiB). A screen row number cannot substitute for a unit ID.
+2. Verify the document ID and choose **Copy mapping**. Share the IDs and digests only with an authorized PM. File bytes stay local. The PM independently checks the project and document, then uses a `qa_review_segments` build supporting `memoqHandoff` to verify the pinned review, one segment and an actual deterministic finding.
+3. Obtain a fresh `reviewId` independently. Paste the returned `memoqReference` and choose **Verify against Preview**. Only the local segment is shown on a match. Recheck after file or glossary changes. Resolve missing mappings, duplicates and disconnected Preview manually. A reference cannot establish the sender's identity or approve or apply a change.
+
 - Open **Quality Checks** to inspect the current Preview segment. Deterministic checks are local and available by default; real-time AI is off by default.
 - AI sends the current segment, minimal adjacent context, relevant terminology, and top TM matches. Document summary and full text are separate opt-ins in the selected profile.
 - Findings use severity counts and evidence; there is no overall quality score. Filter findings by severity, category, origin, or review state, inspect the evidence, copy a suggestion, and save feedback locally. Version one never writes changes back to memoQ.
