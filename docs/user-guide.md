@@ -220,6 +220,10 @@ In memoQ MT settings, point these features to **memoQ AI Hub**:
 
 ### Quality Checks
 
+After a current Preview check, choose **Share a finding**, select one issue, and add a note. Review the clipboard preview before copying. Evidence can contain client text. Send it only through an approved channel to an authorized reviewer. The app does not send or archive cards.
+
+To review a card, check the same segment in Preview and paste the complete card into **Share a finding**. The content fingerprint, Preview revision, zero-based segment index, finding and evidence must match. If they differ, recheck and request a fresh card. Verify the note independently. To reply, enter your own note and copy the new card. This does not approve a finding or edit translations.
+
 - Open **Quality Checks** to inspect the current Preview segment. Deterministic checks are local and available by default; real-time AI is off by default.
 - AI sends the current segment, minimal adjacent context, relevant terminology, and top TM matches. Document summary and full text are separate opt-ins in the selected profile.
 - Findings use severity counts and evidence; there is no overall quality score. Filter findings by severity, category, origin, or review state, inspect the evidence, copy a suggestion, and save feedback locally. Version one never writes changes back to memoQ.

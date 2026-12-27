@@ -4,9 +4,9 @@ const crypto = require('crypto');
 const { ASSET_PURPOSES, buildAssetContext, normalizeAssetPurpose } = require('../asset/assetContext');
 const { settleActivePreviewSnapshot, DEFAULT_PREVIEW_SETTLE_MS, DEFAULT_PREVIEW_SETTLE_MAX_WAITS } = require('./previewSnapshotSettle');
 const { getProviderCapabilities } = require('../provider/providerRegistry');
-const { createQaCoordinator, createSummary } = require('../qa/qaCoordinator');
+const { QA_CHECKER_VERSION, createQaCoordinator, createSummary } = require('../qa/qaCoordinator');
 const { runDocumentDeterministicChecks } = require('../qa/deterministicRules');
-const { createQaSnapshot } = require('../qa/qaContracts');
+const { createQaSnapshot, sha256, stableSerialize } = require('../qa/qaContracts');
 const {
   buildSegmentTbContext,
   buildSegmentCustomTmContext,
@@ -58,6 +58,9 @@ function createRuntimeQaService(options = /** @type {import('../types/runtimeDom
   const previewSettleMaxWaits = Number.isFinite(Number(options.previewSettleMaxWaits))
     ? Math.max(1, Math.floor(Number(options.previewSettleMaxWaits)))
     : DEFAULT_PREVIEW_SETTLE_MAX_WAITS;
+  // Keep only request-scoped choices in memory. Rebuild all evidence from the live Preview and assets.
+  /** @type {Record<string, any> | null} */
+  let manualSelection = null;
 
   const qaCoordinator = createQaCoordinator({
     persistence,
@@ -241,8 +244,19 @@ function createRuntimeQaService(options = /** @type {import('../types/runtimeDom
       configuration: {
         ...(effectivePayload.configuration || {}),
         profileId: profile?.id || profileId,
-        glossaryFingerprint: tbContext.fingerprint,
-        tmFingerprint: customTm.fingerprint,
+        ruleSetVersion: sha256(stableSerialize({
+          checker: QA_CHECKER_VERSION,
+          version: effectivePayload.configuration?.ruleSetVersion || '',
+          rules,
+          enabled: effectivePayload.enabledRules || null
+        })),
+        glossaryFingerprint: sha256(stableSerialize({
+          matches: tbContext.fingerprint,
+          assets: (assetContext.assetSnapshots || [])
+            .filter((/** @type {any} */ item) => item.purpose === ASSET_PURPOSES.glossary)
+            .map((/** @type {any} */ item) => [item.id, item.fingerprint])
+        })),
+        tmFingerprint: sha256(customTm.fingerprint),
         promptVersion
       },
       contextPolicy: {
@@ -518,15 +532,15 @@ function createRuntimeQaService(options = /** @type {import('../types/runtimeDom
     try {
       const activePreview = buildActivePreviewQaPayload();
       if (activePreview?.mappingCertain && String(activePreview.segment?.source || '').trim()) {
+        const selection = manualSelection && manualSelection.requestId === status.latestResult?.requestId
+          ? manualSelection : {};
         const prepared = prepareQaPayload({
           ...activePreview,
+          ...selection,
           profileId: status.latestResult?.configuration?.profileId || '',
           contextPolicy: status.latestResult?.contextPolicy || {}
         });
-        const snapshot = createQaSnapshot({
-          ...prepared,
-          configuration: status.latestResult?.configuration || prepared.configuration
-        });
+        const snapshot = createQaSnapshot(prepared);
         currentSnapshot = {
           documentId: snapshot.document.id,
           documentName: snapshot.document.name,
@@ -541,11 +555,14 @@ function createRuntimeQaService(options = /** @type {import('../types/runtimeDom
       }
     } catch {
     }
-    const latestMatchesCurrent = Boolean(currentSnapshot?.contentHash && status.latestResult?.contentHash === currentSnapshot.contentHash);
+    const latestMatchesCurrent = Boolean(currentSnapshot?.contentHash &&
+      status.latestResult?.contentHash === currentSnapshot.contentHash &&
+      status.latestResult?.segment?.segmentIndex === currentSnapshot.segmentIndex &&
+      status.latestResult?.revision?.previewRevision === currentSnapshot.previewRevision);
     return {
       ...status,
       currentSnapshot,
-      latestResultStale: Boolean(status.latestResult && currentSnapshot && !latestMatchesCurrent),
+      latestResultStale: Boolean(status.latestResult && !latestMatchesCurrent),
       latestResult: latestMatchesCurrent ? status.latestResult : null
     };
   }
@@ -554,7 +571,33 @@ function createRuntimeQaService(options = /** @type {import('../types/runtimeDom
    * @param {any} payload
    */
   async function checkSegment(payload = {}) {
-    return qaCoordinator.checkSegment(await prepareQaPayloadForCheck({ trigger: 'manual', ...payload }));
+    const prepared = await prepareQaPayloadForCheck({ trigger: 'manual', ...payload });
+    const requestId = String(payload.requestId || crypto.randomUUID());
+    manualSelection = {
+      requestId,
+      assets: payload.assets,
+      prompt: payload.prompt,
+      rules: payload.rules,
+      enabledRules: payload.enabledRules,
+      configuration: { ruleSetVersion: payload.configuration?.ruleSetVersion }
+    };
+    return qaCoordinator.checkSegment({ ...prepared, requestId });
+  }
+
+  /** @param {Record<string, any>} payload */
+  function saveFeedback(payload = {}) {
+    // Historical feedback has a separate scope. Live actions must match the exact current result.
+    if ('expectedReviewId' in payload || 'expectedPreviewRevision' in payload) {
+      const live = getStatus().latestResult;
+      if (!live || !payload.expectedReviewId || live.requestId !== payload.requestId ||
+          live.contentHash !== payload.expectedReviewId ||
+          live.revision?.previewRevision !== payload.expectedPreviewRevision ||
+          !live.findings?.some((/** @type {any} */ finding) => finding.id === payload.findingId &&
+            (finding.ruleId || '') === (payload.ruleId || ''))) {
+        throw createQaError('The reviewed segment or its evidence changed. Run the check again.', 'QA_REVIEW_STALE');
+      }
+    }
+    return qaCoordinator.saveFeedback(payload);
   }
 
   /**
@@ -581,6 +624,7 @@ function createRuntimeQaService(options = /** @type {import('../types/runtimeDom
   /**
    */
   function dispose() {
+    manualSelection = null;
     if (previewQaTimer) clearInterval(previewQaTimer);
     cancelPreviewAssistant();
     assistantRequests.clear();
@@ -596,7 +640,7 @@ function createRuntimeQaService(options = /** @type {import('../types/runtimeDom
     getStatus,
     listResults: (/** @type {any} */ documentId) => qaCoordinator.listResults(documentId),
     runAssistant: runPreviewAssistant,
-    saveFeedback: (/** @type {any} */ payload) => qaCoordinator.saveFeedback(payload)
+    saveFeedback
   };
 }
 
