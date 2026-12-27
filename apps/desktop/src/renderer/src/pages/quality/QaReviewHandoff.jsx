@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, App, Button, Form, Input, Select, Space, Typography } from 'antd';
+import { Alert, App, Button, Form, Input, Select, Space, Tabs, Typography } from 'antd';
 import { PreviewDialog } from '@langlink-tech/antd-kit/overlay';
 import { useI18n } from '../../i18n';
+import QaFileReference from './QaFileReference.jsx';
 import { inspectReviewCard, MAX_REVIEW_COMMENT, requireLiveFinding, reviewCard } from './qaReviewHandoff.mjs';
 
 // Never carry an unsent comment over to another check, even if the issue IDs are identical.
@@ -61,7 +62,7 @@ function ReviewDraft({ api, result, initial, onCopied }) {
   );
 }
 
-export default function QaReviewHandoff({ api, result }) {
+export default function QaReviewHandoff({ api, result, current, busy }) {
   const { t } = useI18n();
   const { message } = App.useApp();
   const [open, setOpen] = useState(false);
@@ -73,23 +74,32 @@ export default function QaReviewHandoff({ api, result }) {
     <>
       <Button onClick={() => setOpen(true)}>{t('quality.handoff')}</Button>
       <PreviewDialog title={t('quality.handoff')} open={open} onCancel={close} destroyOnHidden>
-        <Form layout="vertical" component="div">
-          <Form.Item label={t('quality.handoffPaste')}>
-            <Input.TextArea value={input} rows={3} aria-label={t('quality.handoffPaste')}
-              onChange={(event) => setInput(event.target.value)} allowClear />
-          </Form.Item>
-          {received ? <Form.Item>
-            <Alert showIcon type={matched ? 'success' : 'warning'}
-              title={t(matched ? 'quality.handoffMatched' : received.status === 'stale' ? 'quality.handoffStale' : 'quality.handoffInvalid')}
-              description={matched ? <Typography.Paragraph>{received.comment || t('quality.handoffNoComment')}</Typography.Paragraph> : null}
-            />
-          </Form.Item> : null}
-          {open && (!received || matched) ? <ReviewDraft
-            key={JSON.stringify([result?.requestId, received?.finding?.id, received?.comment])}
-            api={api} result={result} initial={received}
-            onCopied={() => { message.success(t('quality.handoffCopied')); close(); }}
-          /> : null}
-        </Form>
+        <Tabs destroyOnHidden items={[
+          { key: 'card', label: t('quality.localReview'), children: (
+            <Form layout="vertical" component="div">
+              <Form.Item label={t('quality.handoffPaste')}>
+                <Input.TextArea value={input} rows={3} aria-label={t('quality.handoffPaste')}
+                  onChange={(event) => setInput(event.target.value)} allowClear />
+              </Form.Item>
+              {received ? <Form.Item>
+                <Alert showIcon type={matched ? 'success' : 'warning'}
+                  title={t(matched ? 'quality.handoffMatched' : received.status === 'stale' ? 'quality.handoffStale' : 'quality.handoffInvalid')}
+                  description={matched ? <Typography.Paragraph>{received.comment || t('quality.handoffNoComment')}</Typography.Paragraph> : null}
+                />
+              </Form.Item> : null}
+              {open && (!received || matched) ? <ReviewDraft
+                key={JSON.stringify([result?.requestId, received?.finding?.id, received?.comment])}
+                api={api} result={result} initial={received}
+                onCopied={() => { message.success(t('quality.handoffCopied')); close(); }}
+              /> : null}
+            </Form>
+          ) },
+          { key: 'qa', label: t('quality.externalReview'), children: (
+            <QaFileReference key={JSON.stringify([result?.requestId, current?.contentHash, current?.previewRevision,
+              current?.segmentIndex, current?.handoffEligible, busy])}
+              api={api} result={result} current={current} busy={busy} />
+          ) }
+        ]} />
       </PreviewDialog>
     </>
   );

@@ -25,3 +25,7 @@ AI network latency targets require a representative configured provider and were
 - A memoQ 12 translator must verify Preview mapping and host display of Confidence/Info before this quality initiative can be marked complete; this remains non-blocking for the v1.0.33 reliability patch.
 - If live mapping becomes uncertain, keep deterministic and batch checks available and leave AI paused.
 - Rollback is bounded by optional capabilities and routes: older plugin/desktop combinations ignore the new fields, and the Quality Checks navigation/IPC/API can be removed without changing existing MT/StoreTranslation semantics.
+
+## QA MCP reference checks
+
+Run `node --test apps/desktop/test/qaFileReference.test.mjs apps/desktop/test/runtimeQaService.test.js`. Build the renderer, then run `pnpm exec playwright test e2e/qa-handoff.spec.mjs` under `apps/desktop`. Check offline fallback, duplicate source and part IDs, file and glossary changes, request replacement, unsolicited fields, connected/disconnected transitions, narrow-window visibility and zero HTTP writes. The browser uses a synthetic Preview bridge. Windows host acceptance must independently check the real exported IDs against the live document on memoQ 12. On rollback remove only the optional tab and eligibility check. Existing review cards and local history remain usable.

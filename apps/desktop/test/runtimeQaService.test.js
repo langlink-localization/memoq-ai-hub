@@ -8,7 +8,7 @@ const { tmpdir } = require('node:os');
 
 const { createRuntimeQaService } = require('../src/runtime/runtimeQaService');
 
-function createHarness(document = null) {
+function createHarness(document = null, live = {}) {
   const savedResults = [];
   const feedback = [];
   const state = {
@@ -35,7 +35,14 @@ function createHarness(document = null) {
     loadState: () => state,
     secretStore: { get: async () => '' },
     providerRegistry: {},
-    previewContextClient: document ? { readActiveDocument: () => document } : null,
+    previewContextClient: document ? {
+      readActiveDocument: () => document,
+      getStatus: () => ({
+        running: true, connected: true, activeDocumentId: document.documentId,
+        activeDocumentRevision: document.revision, activePreviewPartIds: document.activePreviewPartIds,
+        activeSourceLanguage: document.sourceLanguage, activeTargetLanguage: document.targetLanguage, ...live
+      })
+    } : null,
     previewSettleMs: 0,
     parsedAssetCache: new Map(),
     performTranslation: async () => ({ statusCode: 500, body: { success: false } }),
@@ -69,6 +76,7 @@ test('keep request-only settings but re-read glossary, rules, mapping and previe
       assets: { mode: 'override', glossaryAssetIds: ['tb'] } };
     const result = await service.checkSegment(input);
     assert.equal(service.getStatus().latestResult?.requestId, result.requestId);
+    assert.equal(service.getStatus().currentSnapshot.handoffEligible, true);
     writeFileSync(storedPath, 'Save,Garder\n');
     state.assets[0].sha256 = 'v2';
     assert.equal(service.getStatus().latestResultStale, true);
@@ -184,6 +192,33 @@ test('QA service surfaces document-level SOURCE_TARGET_INCONSISTENT and LEXICAL_
     const ruleIds = new Set(documentResult.results.flatMap((item) => item.findings).map((finding) => finding.ruleId));
     assert.equal(ruleIds.has('SOURCE_TARGET_INCONSISTENT'), true);
     assert.equal(ruleIds.has('LEXICAL_INCONSISTENT'), true);
+  } finally {
+    service.dispose();
+  }
+});
+
+test('an offline fallback or ambiguous Preview cannot be used as an external mapping', async () => {
+  const document = previewDocument();
+  const live = {};
+  const { service } = createHarness(document, live);
+  try {
+    await service.checkSegment();
+    const eligible = () => service.getStatus().currentSnapshot?.handoffEligible;
+    assert.equal(eligible(), true);
+    for (const change of [{ running: false }, { connected: false }, { activeDocumentRevision: 6 },
+      { activeDocumentId: 'old' }, { activeTargetLanguage: 'de' }, { activePreviewPartIds: ['other'] }]) {
+      Object.assign(live, change);
+      assert.equal(eligible(), false);
+      delete live[Object.keys(change)[0]];
+    }
+    document.parts.push({ ...document.parts[0], previewPartId: 'another' });
+    assert.equal(eligible(), false);
+    document.parts[1].previewPartId = 'part';
+    document.parts[1].sourceText = 'Other';
+    assert.equal(eligible(), false);
+    document.parts.pop();
+    document.activePreviewPartIds.push('part');
+    assert.equal(service.getStatus().currentSnapshot, null);
   } finally {
     service.dispose();
   }
