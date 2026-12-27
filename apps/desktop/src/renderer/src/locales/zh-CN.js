@@ -121,6 +121,18 @@ const zhCN = {
     providerMustTestBeforeSave: '请先成功测试此 AI 服务再保存，或丢弃更改。'
   },
   quality: {
+    handoff: '交接单条问题',
+    handoffPaste: '粘贴收到的复核卡，留空可新建',
+    handoffComment: '给复核人的留言或回复',
+    handoffPreview: '将复制的全部内容（段号从 0 开始）',
+    handoffPrivacy: '可能含客户原文和译文。请核对内容，只通过获准渠道交给有权限的同事。',
+    handoffCopy: '复制复核卡',
+    handoffCopied: '已复制到本机剪贴板',
+    handoffUnavailable: '请先在 Preview 中选定一个段落，完成检查并确认有待复核的问题。',
+    handoffStale: '版本或证据不符。请核对当前段落、术语与规则，重新检查后再交接。',
+    handoffMatched: '与当前证据一致。请独立核实留言，尚未签收。',
+    handoffInvalid: '复核卡格式不正确，请粘贴完整内容。',
+    handoffNoComment: '没有留言',
     tabs: { check: '检查', history: '检查历史' },
     history: {
       loadFailed: '无法加载质量检查历史。', detailLoadFailed: '无法加载这条质量检查结果。', detailNotFound: '这条质量检查结果已不存在。',

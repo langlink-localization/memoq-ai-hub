@@ -30,7 +30,7 @@ The repository contains runtime code for more advanced capabilities, but not eve
 
 ## Current Release Highlights
 
-**v1.0.61** adds display settings for theme, density and accent color. The desktop app remembers your preferences and keeps navigation accessible in narrow windows. See the [release notes](docs/release-notes/v1.0.61.md).
+**v1.0.62** lets you preview and copy one QA finding for another reviewer. The reviewer can check it against the current segment before replying. See the [release notes](docs/release-notes/v1.0.62.md).
 
 **v1.0.57** applies deterministic memoQ term rules to source matching and target checks: case sensitivity, permissive capitalization, exact matching, bounded HalfPrefix and language-specific NonTerm. Asset previews and result evidence show imported rules and unsupported cases; **Test assets** accepts an optional target for local validation without AI. See [release notes](docs/release-notes/v1.0.57.md) and [rule compatibility](docs/reference/glossary-languages.md#memoq-term-rules).
 

@@ -121,6 +121,18 @@ const en = {
     providerMustTestBeforeSave: 'Test this AI service successfully before saving, or discard the changes.'
   },
   quality: {
+    handoff: 'Share a finding',
+    handoffPaste: 'Paste a review card or leave blank to create one',
+    handoffComment: 'Note or reply for the reviewer',
+    handoffPreview: 'Full clipboard preview (segment index starts at 0)',
+    handoffPrivacy: 'Evidence can contain client text. Check the contents and use an approved channel with an authorized reviewer.',
+    handoffCopy: 'Copy review card',
+    handoffCopied: 'Copied to the local clipboard',
+    handoffUnavailable: 'Select a Preview segment and complete a check with at least one finding first.',
+    handoffStale: 'Version or evidence mismatch. Check the segment, terms and rules, then run the check again.',
+    handoffMatched: 'Evidence matches. Verify the note independently. Approval is still pending.',
+    handoffInvalid: 'Invalid review card. Paste the complete contents.',
+    handoffNoComment: 'No note',
     tabs: { check: 'Check', history: 'Check history' },
     history: {
       loadFailed: 'Could not load quality-check history.', detailLoadFailed: 'Could not load this quality-check result.', detailNotFound: 'This quality-check result is no longer available.',

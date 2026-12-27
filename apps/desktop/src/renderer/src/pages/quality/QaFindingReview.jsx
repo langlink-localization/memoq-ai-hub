@@ -19,6 +19,7 @@ import { DataTable } from '@langlink-tech/antd-kit/table';
 import { useI18n } from '../../i18n';
 import { applyQaFindingFeedback, feedbackMapFromEntries, filterQaFindings } from './qaFindingReview.mjs';
 import { useLatestCallback } from '../../hooks/useAppLifecycle.mjs';
+import { requireLiveFinding } from './qaReviewHandoff.mjs';
 
 const { Text } = Typography;
 const SEVERITY_COLOR = { critical: 'error', major: 'warning', minor: 'gold', info: 'blue' };
@@ -37,6 +38,8 @@ export default function QaFindingReview({
   onCopy,
   onLoadFeedback,
   onSaveFeedback,
+  liveResult,
+  getLiveStatus,
   onDisableRule,
   canDisableRule,
   compact = false,
@@ -58,15 +61,17 @@ export default function QaFindingReview({
   const translate = useLatestCallback(t);
 
   useEffect(() => {
+    let active = true;
     setFeedbackByFinding(feedbackMapFromEntries(feedbackEntriesRef.current));
     setFilters({ severity: '', category: '', origin: '', reviewState: '' });
     setSelectedFinding(null);
     setError('');
     if (requestId && canLoadFeedback) {
       void loadFeedback(requestId)
-        .then((response) => setFeedbackByFinding(feedbackMapFromEntries(response?.feedback || [])))
-        .catch(() => setError(translate('quality.feedbackLoadFailed')));
+        .then((response) => { if (active) setFeedbackByFinding(feedbackMapFromEntries(response?.feedback || [])); })
+        .catch(() => { if (active) setError(translate('quality.feedbackLoadFailed')); });
     }
+    return () => { active = false; };
   }, [canLoadFeedback, feedbackSignature, loadFeedback, requestId, translate]);
 
   const visibleFindings = useMemo(
@@ -83,6 +88,7 @@ export default function QaFindingReview({
   }
 
   function errorMessage(action, actionError) {
+    if (actionError?.code === 'QA_REVIEW_STALE') return t('quality.handoffStale');
     if (actionError?.code === 'QA_PROFILE_NOT_FOUND') return t('quality.profileMissing');
     if (actionError?.code === 'QA_RULE_NOT_FOUND' || actionError?.code === 'QA_RULE_UNAVAILABLE') return t('quality.ruleMissing');
     return action === 'rule-disabled' ? t('quality.ruleDisableFailed') : t('quality.feedbackSaveFailed');
@@ -92,12 +98,17 @@ export default function QaFindingReview({
     setPendingFindingId(finding.id);
     setError('');
     try {
+      if (liveResult) await requireLiveFinding(getLiveStatus, liveResult, finding);
       await applyQaFindingFeedback({
         finding,
         requestId,
         state,
         onDisableRule,
-        onSaveFeedback
+        // Disabling changes the rule set itself. Its audit entry belongs to the prior check.
+        onSaveFeedback: liveResult && state !== 'rule-disabled'
+          ? (payload) => onSaveFeedback({ ...payload, expectedReviewId: liveResult.contentHash,
+            expectedPreviewRevision: liveResult.revision?.previewRevision })
+          : onSaveFeedback
       });
       setFeedbackByFinding((current) => ({ ...current, [finding.id]: state }));
       message.success(state === 'rule-disabled' ? t('quality.ruleDisabled') : t('quality.feedbackSaved'));
@@ -125,10 +136,11 @@ export default function QaFindingReview({
   async function copySuggestion(finding) {
     setError('');
     try {
+      if (liveResult) await requireLiveFinding(getLiveStatus, liveResult, finding);
       await onCopy?.(finding.suggestedTranslation || finding.message || '');
       message.success(t('quality.suggestionCopied'));
-    } catch {
-      setError(t('quality.copyFailed'));
+    } catch (reason) {
+      setError(t(reason?.code === 'QA_REVIEW_STALE' ? 'quality.handoffStale' : 'quality.copyFailed'));
     }
   }
 

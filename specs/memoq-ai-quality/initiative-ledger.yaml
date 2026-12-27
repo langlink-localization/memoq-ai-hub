@@ -13,7 +13,8 @@ github_links:
 current_stage: local validation handoff
 last_verified_commit: memoq-ai-hub@ee101ba3202142d7bf2d64e44a3ec5ae9de28198
 last_verified_worktree: 2026-08-17 QA history and prompt presets implemented; automated gates and local packaging completed
-next_action: run memoQ 12 manual acceptance for Quality history, preset CRUD, Translate, Polish, and QA actions
+next_action: validate manual QA handoff on memoQ 12 including changed terms, different Preview revisions and clipboard scope, then finish history, preset, Translate and Polish acceptance
+local_candidate: Review cards and live evidence validation based on 8746dd0. Windows acceptance pending.
 allowed_interruptions:
   - emergency production fix
   - security or data correctness issue

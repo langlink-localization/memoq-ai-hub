@@ -2,10 +2,13 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { mkdtempSync, rmSync, writeFileSync } = require('node:fs');
+const { join } = require('node:path');
+const { tmpdir } = require('node:os');
 
 const { createRuntimeQaService } = require('../src/runtime/runtimeQaService');
 
-function createHarness() {
+function createHarness(document = null) {
   const savedResults = [];
   const feedback = [];
   const state = {
@@ -32,7 +35,8 @@ function createHarness() {
     loadState: () => state,
     secretStore: { get: async () => '' },
     providerRegistry: {},
-    previewContextClient: null,
+    previewContextClient: document ? { readActiveDocument: () => document } : null,
+    previewSettleMs: 0,
     parsedAssetCache: new Map(),
     performTranslation: async () => ({ statusCode: 500, body: { success: false } }),
     runtimeLogger: { warn() {} },
@@ -40,8 +44,70 @@ function createHarness() {
     selectModel: () => null,
     hasSmartTbParsingCapability: () => false
   });
-  return { service, savedResults, feedback };
+  return { service, savedResults, feedback, state };
 }
+
+function previewDocument() {
+  return {
+    documentId: 'doc', documentName: 'Local only', revision: 7,
+    sourceLanguage: 'en', targetLanguage: 'fr', activePreviewPartIds: ['part'],
+    parts: [{ previewPartId: 'part', segmentIndex: 5, sourceText: 'Save 12 files', targetText: 'Sauver 15 fichiers' }]
+  };
+}
+
+test('keep request-only settings but re-read glossary, rules, mapping and preview revision for a live review', async () => {
+  const document = previewDocument();
+  const { service, state } = createHarness(document);
+  const root = mkdtempSync(join(tmpdir(), 'memoq-qa-'));
+  try {
+    const storedPath = join(root, 'terms.csv');
+    writeFileSync(storedPath, 'Save,Enregistrer\n');
+    const profile = { id: 'p', useUploadedGlossary: true, qaRules: [] };
+    state.profiles.push(profile);
+    state.assets.push({ id: 'tb', type: 'glossary', name: 'terms.csv', fileName: 'terms.csv', storedPath, sha256: 'v1' });
+    const input = { profileId: 'p', prompt: { additionalInstruction: 'one request only' },
+      assets: { mode: 'override', glossaryAssetIds: ['tb'] } };
+    const result = await service.checkSegment(input);
+    assert.equal(service.getStatus().latestResult?.requestId, result.requestId);
+    writeFileSync(storedPath, 'Save,Garder\n');
+    state.assets[0].sha256 = 'v2';
+    assert.equal(service.getStatus().latestResultStale, true);
+    assert.equal(service.getStatus().latestResult, null);
+    await service.checkSegment(input);
+    assert.ok(service.getStatus().latestResult);
+    profile.qaRules.push({ id: 'custom-1', type: 'literal', value: 'Save', enabled: true });
+    assert.equal(service.getStatus().latestResultStale, true);
+    await service.checkSegment(input);
+    document.parts[0].segmentIndex++;
+    assert.equal(service.getStatus().latestResultStale, true);
+    await service.checkSegment(input);
+    document.revision++;
+    assert.equal(service.getStatus().latestResultStale, true);
+    await service.checkSegment(input);
+    document.activePreviewPartIds = [];
+    assert.equal(service.getStatus().latestResultStale, true);
+  } finally {
+    service.dispose();
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('current review feedback rejects mismatched finding, changed target or stale request before persistence', async () => {
+  const document = previewDocument();
+  const { service, feedback } = createHarness(document);
+  try {
+    const result = await service.checkSegment();
+    const request = { requestId: result.requestId, findingId: result.findings[0].id, ruleId: result.findings[0].ruleId, state: 'accepted',
+      expectedReviewId: result.contentHash, expectedPreviewRevision: result.revision.previewRevision };
+    service.saveFeedback(request);
+    for (const change of [{ findingId: 'other' }, { requestId: 'other' }, { expectedReviewId: '' }, { expectedPreviewRevision: 9 }]) {
+      assert.throws(() => service.saveFeedback({ ...request, ...change }), { code: 'QA_REVIEW_STALE' });
+    }
+    document.parts[0].targetText = 'Sauver 12 fichiers';
+    assert.throws(() => service.saveFeedback(request), { code: 'QA_REVIEW_STALE' });
+    assert.equal(feedback.length, 1);
+  } finally { service.dispose(); }
+});
 
 function segmentPayload(overrides = {}) {
   return {

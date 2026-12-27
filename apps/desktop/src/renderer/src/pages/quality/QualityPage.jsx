@@ -26,6 +26,7 @@ import QualityExecutionSummary from './QualityExecutionSummary.jsx';
 import QaHistoryPanel from './QaHistoryPanel.jsx';
 import PromptPresetSelector from './PromptPresetSelector.jsx';
 import QaFindingReview from './QaFindingReview.jsx';
+import QaReviewHandoff from './QaReviewHandoff.jsx';
 import qaPromptModule from '../../../../qa/qaPrompt.js';
 import { disableQaRule } from './qaFindingReview.mjs';
 import { usePollingRefresh } from '../../hooks/useAppLifecycle.mjs';
@@ -150,7 +151,8 @@ export default function QualityPage({ api = window.memoqDesktop, profiles = [], 
       });
       const currentStatus = await api.getQaStatus();
       setStatus(currentStatus);
-      if (currentStatus?.currentSnapshot?.contentHash !== result.contentHash) {
+      if (!currentStatus?.latestResult || currentStatus.latestResult.requestId !== result.requestId ||
+          currentStatus.latestResult.contentHash !== result.contentHash) {
         setError(t('assistant.previewChanged'));
       }
       setHistoryRefreshKey((current) => current + 1);
@@ -289,9 +291,9 @@ export default function QualityPage({ api = window.memoqDesktop, profiles = [], 
       {error ? <Alert type="error" showIcon closable={{ onClose: () => setError('') }} title={error} /> : null}
       {settingsError ? <Alert type="error" showIcon closable={{ onClose: () => setSettingsError('') }} title={settingsError} /> : null}
       <Alert
-        type={latestResult?.status === 'local-only' ? 'warning' : status?.activeRequestCount ? 'info' : 'success'}
+        type={status?.latestResultStale || latestResult?.status === 'local-only' ? 'warning' : status?.activeRequestCount || !latestResult ? 'info' : 'success'}
         showIcon
-        title={status?.activeRequestCount ? t('quality.checking') : latestResult ? t('quality.currentResult') : t('quality.waitingForPreview')}
+        title={status?.activeRequestCount ? t('quality.checking') : status?.latestResultStale ? t('quality.handoffStale') : latestResult ? t('quality.currentResult') : t('quality.waitingForPreview')}
         description={latestResult?.status === 'local-only' ? t('quality.localOnlyDescription') : t('quality.statusDescription')}
       />
 
@@ -315,6 +317,7 @@ export default function QualityPage({ api = window.memoqDesktop, profiles = [], 
             </Space>
             <Space wrap>
               {mode === 'current' ? <Button type="primary" icon={<RefreshIcon />} loading={checking} onClick={runCurrentCheck}>{t('quality.recheck')}</Button> : <Button type="primary" icon={<ExportIcon />} onClick={confirmBatchImport}>{t('quality.selectFile')}</Button>}
+              {mode === 'current' ? <QaReviewHandoff api={api} result={latestResult} /> : null}
               <Button onClick={saveQualitySettings}>{t('quality.saveSettings')}</Button>
             </Space>
           </Space>
@@ -344,6 +347,9 @@ export default function QualityPage({ api = window.memoqDesktop, profiles = [], 
               action={['failed', 'circuit-open', 'cancelled'].includes(latestResult.execution?.ai?.status) ? <Button size="small" onClick={runCurrentCheck}>{t('common.retry')}</Button> : null}
             />
           ) : <QaFindingReview
+            key={latestResult.requestId}
+            liveResult={latestResult.segment?.previewPartId ? latestResult : null}
+            getLiveStatus={() => api.getQaStatus()}
             findings={findings}
             requestId={latestResult.requestId}
             profileId={latestResult?.configuration?.profileId || profile?.id || ''}

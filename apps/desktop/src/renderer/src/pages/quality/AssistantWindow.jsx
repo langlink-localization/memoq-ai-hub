@@ -51,7 +51,9 @@ export default function AssistantWindow({ api = window.memoqDesktop }) {
   const [busy, setBusy] = useState('');
   const [activeRequestId, setActiveRequestId] = useState('');
   const [assistantResult, setAssistantResult] = useState(null);
-  const [qaResult, setQaResult] = useState(null);
+  const [checkedResult, setQaResult] = useState(null);
+  const qaResult = checkedResult && status?.latestResult?.requestId === checkedResult.requestId &&
+    status.latestResult.contentHash === checkedResult.contentHash ? checkedResult : null;
   const [error, setError] = useState('');
   const snapshotHashRef = useRef('');
   const activeRequestIdRef = useRef('');
@@ -171,7 +173,8 @@ export default function AssistantWindow({ api = window.memoqDesktop }) {
       });
       const currentStatus = await api.getQaStatus();
       setStatus(currentStatus);
-      if (activeRequestIdRef.current === id && currentStatus?.currentSnapshot?.contentHash === result.contentHash) {
+      if (activeRequestIdRef.current === id && currentStatus?.latestResult?.requestId === id &&
+          currentStatus.latestResult.contentHash === result.contentHash) {
         setQaResult(result);
       } else {
         setError(t('assistant.previewChanged'));
@@ -293,6 +296,9 @@ export default function AssistantWindow({ api = window.memoqDesktop }) {
           {qaResult && aiUnavailable ? <Alert type="warning" showIcon title={t('quality.aiFailedTitle')} description={t('quality.aiFailedDescription')} action={<Button size="small" onClick={runQa}>{t('common.retry')}</Button>} /> : null}
           {qaResult && findings.length === 0 && !aiUnavailable ? <Alert type="success" showIcon title={t('quality.checkCompleteNoFindings')} /> : null}
           {findings.length ? <QaFindingReview
+            key={qaResult.requestId}
+            liveResult={qaResult}
+            getLiveStatus={() => api.getQaStatus()}
             findings={findings}
             requestId={qaResult.requestId}
             profileId={qaResult?.configuration?.profileId || profile?.id || ''}
