@@ -11,6 +11,32 @@ export const COMPACT_PORTABLE_WINDOWS_ARTIFACT_NAME = 'memoq-ai-hub-win32-x64.7z
 export const INSTALLER_WINDOWS_ARTIFACT_NAME = 'memoq-ai-hub-setup.exe';
 export const INSTALLER_WINDOWS_ARTIFACT_RELATIVE_PATH = path.join('make', 'squirrel.windows', 'x64', 'memoq-ai-hub-setup.exe');
 const SHA256_HEX_PATTERN = /^[0-9a-f]{64}$/;
+const RELEASE_VERSION_PATTERN = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/;
+const CALVER_YM_PATTERN = /^(20\d{2})\.([1-9]|1[0-2])\.([1-9]\d*)$/;
+const SHANGHAI_YM_FORMATTER = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Shanghai',
+  year: 'numeric',
+  month: 'numeric'
+});
+
+export function computeNextCalVerVersion(currentVersion = '', now = new Date()) {
+  const parts = Object.fromEntries(
+    SHANGHAI_YM_FORMATTER.formatToParts(now).map((part) => [part.type, part.value])
+  );
+  const year = Number(parts.year);
+  const month = Number(parts.month);
+  const match = CALVER_YM_PATTERN.exec(String(currentVersion ?? '').trim());
+  const seq = match && Number(match[1]) === year && Number(match[2]) === month ? Number(match[3]) + 1 : 1;
+  return `${year}.${month}.${seq}`;
+}
+
+function assertValidReleaseVersion(version, context = 'Release version') {
+  const normalized = String(version || '').trim();
+  if (!RELEASE_VERSION_PATTERN.test(normalized)) {
+    throw new Error(`${context} must match CalVer YYYY.M.N or SemVer X.Y.Z without leading zeros: ${normalized || '<missing>'}`);
+  }
+  return normalized;
+}
 
 function getRepoRoot() {
   return path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -29,7 +55,7 @@ export function getDesktopPackageVersion(repoRoot = getRepoRoot()) {
     throw new Error(`apps/desktop/package.json is missing a version field: ${packageJsonPath}`);
   }
 
-  return version;
+  return assertValidReleaseVersion(version, 'apps/desktop/package.json version');
 }
 
 export function validateReleaseTag(tagName, repoRoot = getRepoRoot()) {
@@ -107,6 +133,7 @@ export function buildStableUpdateManifest({
   if (!normalizedVersion) {
     throw new Error('A release version is required to build the update manifest.');
   }
+  assertValidReleaseVersion(normalizedVersion, 'Update manifest version');
 
   const normalizedRepository = String(repository || DEFAULT_RELEASE_REPOSITORY).trim() || DEFAULT_RELEASE_REPOSITORY;
   const tag = `v${normalizedVersion}`;
@@ -172,7 +199,7 @@ export function writeStableUpdateManifest(outputPath, options = {}) {
 }
 
 function printUsage() {
-  console.error('Usage: node tooling/scripts/release-metadata.mjs <version|check-tag|check-mainline|write-manifest> [args]');
+  console.error('Usage: node tooling/scripts/release-metadata.mjs <version|next-calver|check-tag|check-mainline|write-manifest> [args]');
 }
 
 function main(argv = process.argv.slice(2)) {
@@ -180,6 +207,11 @@ function main(argv = process.argv.slice(2)) {
 
   if (command === 'version') {
     process.stdout.write(`${getDesktopPackageVersion()}\n`);
+    return;
+  }
+
+  if (command === 'next-calver') {
+    process.stdout.write(`${computeNextCalVerVersion(value || getDesktopPackageVersion())}\n`);
     return;
   }
 

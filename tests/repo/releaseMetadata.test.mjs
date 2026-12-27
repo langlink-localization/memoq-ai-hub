@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 import {
   getDesktopPackageVersion,
+  computeNextCalVerVersion,
   validateReleaseTag,
   buildStableUpdateManifest,
   writeStableUpdateManifest,
@@ -151,4 +152,34 @@ test('release workflow uploads every artifact advertised by the manifest', () =>
   assert.match(workflow, /Test-Path \$installerPath/);
   assert.match(workflow, /gh release upload \$tag \$zipPath \$compactPath \$installerPath \$manifestPath --clobber/);
   assert.match(workflow, /gh release create \$tag \$zipPath \$compactPath \$installerPath \$manifestPath --title/);
+});
+
+test('release metadata computes CalVer YYYY.M.N in Asia/Shanghai and rejects leading zeros', () => {
+  assert.equal(computeNextCalVerVersion('1.0.62', new Date('2026-12-27T15:00:00Z')), '2026.12.1');
+  assert.equal(computeNextCalVerVersion('2026.12.1', new Date('2026-12-27T15:00:00Z')), '2026.12.2');
+  assert.equal(computeNextCalVerVersion('2026.12.2', new Date('2026-12-31T16:30:00Z')), '2027.1.1');
+
+  const manifest = buildStableUpdateManifest({
+    version: '2027.1.1',
+    publishedAt: '2027-01-01T00:00:00.000Z',
+    assetSha256: {
+      portable: portableSha256,
+      portableCompact: portableCompactSha256,
+      installer: installerSha256
+    }
+  });
+  assert.equal(manifest.version, '2027.1.1');
+  assert.equal(manifest.tag, 'v2027.1.1');
+
+  assert.throws(
+    () => buildStableUpdateManifest({
+      version: '2027.01.1',
+      assetSha256: {
+        portable: portableSha256,
+        portableCompact: portableCompactSha256,
+        installer: installerSha256
+      }
+    }),
+    /without leading zeros/
+  );
 });
