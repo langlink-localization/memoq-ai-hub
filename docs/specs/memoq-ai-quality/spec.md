@@ -17,6 +17,8 @@
 - AI output must validate against the repository schema. One repair attempt is allowed; invalid output is otherwise discarded.
 - AI critical/major findings require confidence >= 0.80, minor >= 0.70, 0.55-0.69 is downgraded to info, and lower confidence is hidden.
 - Results are current only while their content hash matches the latest immutable Preview or imported-document snapshot.
+- For a live handoff, re-read assets and rules with the original request choices and compare the Preview revision and original segment index separately from the cache hash. Bind feedback to the current request and finding. History remains a separate record.
+- A review card is an explicit clipboard transfer of one finding, its version, selected evidence, suggestion and a bounded plain-text note. A match never identifies the sender or authorizes writeback. A different Preview revision, profile, terminology, finding or evidence requires a fresh check. This identity is local to Preview and cannot substitute for the file-based QA MCP review ID.
 - Every result exposes separate deterministic and AI execution summaries, including route, elapsed time, cache state, candidate count, displayed count, and threshold-filtered count. Filtered finding text is never returned.
 - Profile QA templates use the existing placeholder renderer; fixed schema, evidence, threshold, and no-overall-score protections are appended outside the editable template.
 - Quality Checks includes a local 30-day history tab with manual/document/import sources shown by default, optional automatic Preview results, filters, execution details, feedback state, delete, and CSV/XLSX export.
