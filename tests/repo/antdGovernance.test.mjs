@@ -13,6 +13,16 @@ test('Ant Design CI is pinned and fail closed', () => {
   assert.match(validator, /issues\.length > 0/);
 });
 
+test('the registered visual workflow follows the kit caller standard', () => {
+  const workflow = fs.readFileSync('.github/workflows/antd-visual.yml', 'utf8').replace(/\r\n/g, '\n');
+  const triggers = workflow.slice(workflow.indexOf('\non:\n'), workflow.indexOf('\npermissions:'));
+  assert.match(triggers, /\n  workflow_dispatch:\s*\n/);
+  assert.match(triggers, /\n  push:\n    branches: \[main\]/);
+  assert.doesNotMatch(workflow, /\binputs\s*:/);
+  assert.doesNotMatch(workflow, /update[-_]snapshots/i);
+  assert.match(workflow, /pnpm run test:visual/);
+});
+
 test('CSS governance lint enforces antd-kit and Stage 1 rules', () => {
   const badCss = `
     .ant-btn { color: #fff !important; }
