@@ -39,7 +39,9 @@ const RULE_METADATA = Object.freeze({
   WHITESPACE: Object.freeze({ category: 'formatting', title: 'Whitespace issue' }),
   FULLWIDTH_HALFWIDTH: Object.freeze({ category: 'locale-convention', title: 'Fullwidth/halfwidth punctuation mismatch' }),
   LENGTH_RATIO: Object.freeze({ category: 'completeness', title: 'Unusual length ratio' }),
-  LEXICAL_INCONSISTENT: Object.freeze({ category: 'terminology', title: 'Lexical inconsistency' })
+  LEXICAL_INCONSISTENT: Object.freeze({ category: 'terminology', title: 'Lexical inconsistency' }),
+  SCRIPT_VARIANT_MIX: Object.freeze({ category: 'locale-convention', title: 'Mixed script variant' }),
+  LOCALE_TERM_VARIANT: Object.freeze({ category: 'locale-convention', title: 'Locale term variant' })
 });
 
 /**
