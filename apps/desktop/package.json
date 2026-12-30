@@ -28,7 +28,7 @@
     "zip:win-unpacked": "powershell -ExecutionPolicy Bypass -File ..\\..\\tooling\\build\\zip-win-unpacked.ps1"
   },
   "dependencies": {
-    "@ant-design/pro-components": "3.1.14-6",
+    "@ant-design/pro-components": "3.1.14-7",
     "@langlink-tech/antd-kit": "file:vendor/langlink-tech-antd-kit-3.2.0-e6a5286d.tgz",
     "@langlink/l10n-qa-core": "^0.2.1",
     "antd": "6.7.4",
