@@ -75,11 +75,13 @@ test('deterministic QA catches structural data, whitespace, length, terminology,
   assert.deepEqual(numberFinding?.targetRange, { start: 9, length: 2 });
 });
 
-test('deterministic QA exposes all 24 @langlink/l10n-qa-core catalog rules with valid metadata', () => {
-  assert.equal(QA_RULE_CATALOG.length, 24);
+test('deterministic QA exposes all 26 @langlink/l10n-qa-core catalog rules with valid metadata', () => {
+  assert.equal(QA_RULE_CATALOG.length, 26);
   const catalogIds = new Set(QA_RULE_CATALOG.map((rule) => rule.ruleId));
   assert.equal(catalogIds.has('SOURCE_TARGET_INCONSISTENT'), true);
   assert.equal(catalogIds.has('LEXICAL_INCONSISTENT'), true);
+  assert.equal(catalogIds.has('SCRIPT_VARIANT_MIX'), true);
+  assert.equal(catalogIds.has('LOCALE_TERM_VARIANT'), true);
   for (const rule of QA_RULE_CATALOG) {
     const metadata = RULE_METADATA[rule.ruleId];
     assert.ok(metadata, `missing RULE_METADATA for ${rule.ruleId}`);
@@ -142,7 +144,8 @@ test('document deterministic QA detects SOURCE_TARGET_INCONSISTENT and LEXICAL_I
     segments: [
       { segmentIndex: 0, source: 'Configure dashboard layout', target: '配置仪表盘布局' },
       { segmentIndex: 1, source: 'Refresh dashboard metrics', target: '刷新仪表盘指标' },
-      { segmentIndex: 2, source: 'Export dashboard report', target: '导出控制面板报告' }
+      { segmentIndex: 2, source: 'Export dashboard report', target: '导出控制面板报告' },
+      { segmentIndex: 3, source: 'Open dashboard settings', target: '打开仪表盘设置' }
     ]
   });
   const lexicalFindings = docResult.results.flatMap((item) => item.findings).filter((finding) => finding.ruleId === 'LEXICAL_INCONSISTENT');
